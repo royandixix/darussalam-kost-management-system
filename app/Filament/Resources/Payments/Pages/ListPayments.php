@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Filament\Resources\Payments\Pages;
+
+use App\Filament\Resources\Payments\PaymentResource;
+use Filament\Actions\CreateAction;
+use Filament\Resources\Pages\ListRecords;
+
+class ListPayments extends ListRecords
+{
+    protected static string $resource = PaymentResource::class;
+
+    public function getTitle(): string
+    {
+        return 'Data Pembayaran';
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            CreateAction::make()
+                ->label('Tambah Pembayaran'),
+        ];
+    }
+}
