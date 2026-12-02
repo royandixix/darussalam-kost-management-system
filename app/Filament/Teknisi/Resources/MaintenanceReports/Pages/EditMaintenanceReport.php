@@ -31,6 +31,8 @@ class EditMaintenanceReport extends EditRecord
      */
     protected function beforeSave(): void
     {
+        abort_if($this->record->status === 'rejected', 403, 'Laporan ini ditolak oleh admin.');
+
         $technicianId = (int) Auth::id();
         $assignedTechnicianId = $this->record->assigned_technician_id;
 

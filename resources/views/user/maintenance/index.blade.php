@@ -131,12 +131,14 @@
                                     </span>
 
                                     <span class="badge bg-{{ match($report->status) {
+                                        'rejected' => 'danger',
                                         'completed' => 'success',
                                         'in_progress' => 'primary',
                                         'assigned' => 'info text-dark',
                                         default => 'secondary',
                                     } }}">
                                         {{ match($report->status) {
+                                            'rejected' => 'Ditolak',
                                             'completed' => 'Selesai',
                                             'in_progress' => 'Sedang Dikerjakan',
                                             'assigned' => 'Ditugaskan',
@@ -171,6 +173,13 @@
                                 </div>
                             @endif
 
+                            @if($report->status === 'rejected')
+                                <div class="alert alert-danger mb-3">
+                                    <strong>Laporan Ditolak oleh Admin</strong>
+                                    <div>Alasan: {{ $report->rejection_reason ?: 'Tidak ada keterangan' }}</div>
+                                </div>
+                            @endif
+
                             <div class="row g-3 mb-3">
                                 <div class="col-md-6">
                                     <div class="text-muted small mb-1">
@@ -189,6 +198,7 @@
 
                                     <div class="fw-semibold">
                                         {{ match($report->status) {
+                                            'rejected' => 'Laporan ditolak oleh admin',
                                             'completed' => 'Perbaikan selesai',
                                             'in_progress' => 'Sedang dalam proses perbaikan',
                                             'assigned' => 'Teknisi sudah ditugaskan',

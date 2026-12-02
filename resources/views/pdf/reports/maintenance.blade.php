@@ -60,7 +60,11 @@
                             {{ $record->room?->room_number ?? '-' }}
                         </td>
                         <td>{{ $record->title }}</td>
-                        <td>{{ $record->description }}</td>
+                        <td>{{ $record->description }}
+                            @if ($record->status === 'rejected' && $record->rejection_reason)
+                                <br><strong>Alasan ditolak:</strong> {{ $record->rejection_reason }}
+                            @endif
+                        </td>
                         <td>
                             {{ $record->assignedTechnician?->name ?? 'Belum ditugaskan' }}
                         </td>
@@ -76,6 +80,7 @@
                                 'assigned' => 'Ditugaskan',
                                 'in_progress' => 'Dikerjakan',
                                 'completed' => 'Selesai',
+                                'rejected' => 'Ditolak',
                                 default => 'Menunggu',
                             } }}
                         </td>

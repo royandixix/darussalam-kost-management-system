@@ -39,8 +39,10 @@ class MaintenanceReportsTable
                         'assigned' => 'Ditugaskan',
                         'in_progress' => 'Sedang Dikerjakan',
                         'completed' => 'Selesai',
+                        'rejected' => 'Ditolak',
                         default => $state,
                     }),
+                TextColumn::make('rejection_reason')->label('Alasan Penolakan')->placeholder('-')->wrap()->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')->label('Tanggal Laporan')->dateTime('d M Y H:i')->sortable(),
             ])
             ->filters([
@@ -54,6 +56,7 @@ class MaintenanceReportsTable
                     'assigned' => 'Ditugaskan',
                     'in_progress' => 'Sedang Dikerjakan',
                     'completed' => 'Selesai',
+                    'rejected' => 'Ditolak',
                 ]),
             ])
             ->headerActions(ReportExportActions::make('maintenance'))

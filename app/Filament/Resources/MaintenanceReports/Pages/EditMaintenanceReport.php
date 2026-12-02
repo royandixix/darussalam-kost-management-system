@@ -8,6 +8,7 @@ use App\Models\MaintenanceUpdate;
 use App\Services\SystemNotificationService;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
+use Filament\Notifications\Notification;
 use Illuminate\Validation\ValidationException;
 
 class EditMaintenanceReport extends EditRecord
@@ -22,9 +23,62 @@ class EditMaintenanceReport extends EditRecord
         return 'Kelola Laporan Perbaikan';
     }
 
+    protected function getSavedNotification(): ?Notification
+    {
+        $rejected = $this->record->status === 'rejected';
+
+        $title = $rejected
+            ? 'Laporan berhasil ditolak'
+            : 'Laporan berhasil diperbarui';
+
+        $message = $rejected
+            ? 'Status Ditolak dan alasan penolakan sudah tersimpan.'
+            : 'Perubahan laporan berhasil disimpan.';
+
+
+        return Notification::make()
+            ->title($title)
+            ->body($message)
+            ->success()
+            ->duration(8000);
+    }
+
     protected function getSavedNotificationTitle(): ?string
     {
         return 'Laporan perbaikan berhasil diperbarui';
+    }
+
+    protected function beforeValidate(): void
+    {
+        \Illuminate\Support\Facades\Log::info('Maintenance admin mencoba menyimpan laporan', [
+            'report_id' => $this->record->getKey(),
+        ]);
+    }
+
+    protected function onValidationError(ValidationException $exception): void
+    {
+        parent::onValidationError($exception);
+
+        $errors = $exception->errors();
+        $messages = [];
+
+        foreach ($errors as $fieldMessages) {
+            foreach ($fieldMessages as $message) {
+                $messages[] = $message;
+            }
+        }
+
+        \Illuminate\Support\Facades\Log::warning('Validasi penyimpanan maintenance gagal', [
+            'report_id' => $this->record->getKey(),
+            'fields' => array_keys($errors),
+        ]);
+
+        \Filament\Notifications\Notification::make()
+            ->title('Laporan belum tersimpan')
+            ->body(implode(' | ', array_slice($messages, 0, 3)) ?: 'Periksa semua kolom wajib.')
+            ->danger()
+            ->persistent()
+            ->send();
     }
 
     protected function beforeSave(): void
@@ -40,6 +94,27 @@ class EditMaintenanceReport extends EditRecord
         }
 
         $status = $data['status'] ?? 'pending';
+
+        if ($status === 'rejected') {
+            if (! in_array($this->record->status, ['pending', 'rejected'], true)) {
+                throw ValidationException::withMessages([
+                    'data.status' => 'Hanya laporan yang menunggu pemeriksaan yang boleh ditolak.',
+                ]);
+            }
+
+            $reason = trim((string) ($data['rejection_reason'] ?? ''));
+            if ($reason === '') {
+                throw ValidationException::withMessages([
+                    'data.rejection_reason' => 'Alasan penolakan harus diisi.',
+                ]);
+            }
+
+            $data['rejection_reason'] = $reason;
+            $data['assigned_technician_id'] = null;
+        } else {
+            $data['rejection_reason'] = null;
+        }
+
         $requiresTechnician = in_array($status, ['assigned', 'in_progress', 'completed'], true);
 
         if ($requiresTechnician && empty($data['assigned_technician_id'])) {
@@ -72,7 +147,7 @@ class EditMaintenanceReport extends EditRecord
             );
         }
 
-        if (($technicianChanged || $statusChanged) && $this->record->status !== 'pending') {
+        if (($technicianChanged || $statusChanged) && in_array($this->record->status, ['assigned', 'in_progress', 'completed'], true)) {
             MaintenanceUpdate::query()->create([
                 'maintenance_report_id' => $this->record->id,
                 'technician_id' => $this->record->assigned_technician_id,
@@ -87,9 +162,10 @@ class EditMaintenanceReport extends EditRecord
             app(SystemNotificationService::class)->user(
                 $this->record->user,
                 'Laporan perbaikan diperbarui',
-                'Laporan "' . $this->record->title . '" sekarang berstatus ' . $this->statusLabel($this->record->status) . '.',
+                'Laporan "' . $this->record->title . '" sekarang berstatus ' . $this->statusLabel($this->record->status) . '.'
+                    . ($this->record->status === 'rejected' ? ' Alasan: ' . $this->record->rejection_reason : ''),
                 route('user.maintenance.index'),
-                $this->record->status === 'completed' ? 'success' : 'info',
+                $this->record->status === 'rejected' ? 'danger' : ($this->record->status === 'completed' ? 'success' : 'info'),
             );
         }
     }
@@ -113,6 +189,7 @@ class EditMaintenanceReport extends EditRecord
             'assigned' => 'Ditugaskan',
             'in_progress' => 'Sedang Dikerjakan',
             'completed' => 'Selesai',
+            'rejected' => 'Ditolak',
             default => $status,
         };
     }

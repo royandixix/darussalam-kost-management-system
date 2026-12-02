@@ -6,5 +6,12 @@
 </svg>
 
     <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]-->
-    <!--[if BLOCK]><![endif]--><!--[if ENDBLOCK]><![endif]--></button>
-</div><?php /**PATH /Users/mac/Downloads/darussalam-kost-1/storage/framework/views/92bf60b2724c6069dd9c1fa6008e01ff.blade.php ENDPATH**/ ?>
+    <!--[if BLOCK]><![endif]-->        <div class="fi-icon-btn-badge-ctn">
+            <!--[if BLOCK]><![endif]-->                <span
+                    class="fi-badge fi-size-xs fi-color fi-color-primary fi-text-color-700 dark:fi-text-color-400"
+                >
+                    6
+                </span>
+            <!--[if ENDBLOCK]><![endif]-->        </div>
+    <!--[if ENDBLOCK]><![endif]--></button>
+</div><?php /**PATH /Users/mac/Downloads/darussalam-kost-1/storage/framework/views/7617154664bf210ba4482eff81e71a12.blade.php ENDPATH**/ ?>

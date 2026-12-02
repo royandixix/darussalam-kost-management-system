@@ -60,6 +60,7 @@ class MaintenanceReportResource extends Resource
     public static function getEloquentQuery(): Builder
     {
         return parent::getEloquentQuery()
+            ->where('status', '!=', 'rejected')
             ->where(function (Builder $query): void {
                 $query
                     ->whereNull('assigned_technician_id')
@@ -90,6 +91,10 @@ class MaintenanceReportResource extends Resource
         }
 
         if (! Auth::user()->isTeknisi()) {
+            return false;
+        }
+
+        if ($record->status === 'rejected') {
             return false;
         }
 

@@ -157,6 +157,7 @@ class DashboardController extends Controller
             'assigned' => 'Ditugaskan',
             'in_progress' => 'Sedang Dikerjakan',
             'completed' => 'Selesai',
+            'rejected' => 'Ditolak',
             default => '-',
         };
     }

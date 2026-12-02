@@ -7,6 +7,7 @@ use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class MaintenanceReportForm
@@ -81,9 +82,20 @@ class MaintenanceReportForm
                         'assigned' => 'Ditugaskan',
                         'in_progress' => 'Sedang Dikerjakan',
                         'completed' => 'Selesai',
+                        'rejected' => 'Ditolak',
                     ])
                     ->default('pending')
+                    ->live()
                     ->required(),
+
+                Textarea::make('rejection_reason')
+                    ->label('Alasan Penolakan')
+                    ->placeholder('Tuliskan alasan laporan ditolak.')
+                    ->visible(fn (Get $get): bool => $get('status') === 'rejected')
+                    ->required(fn (Get $get): bool => $get('status') === 'rejected')
+                    ->maxLength(2000)
+                    ->rows(3)
+                    ->columnSpanFull(),
             ]);
     }
 }

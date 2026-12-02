@@ -58,20 +58,21 @@ class AdminReportChart extends ChartWidget
         $assigned = MaintenanceReport::where('status', 'assigned')->count();
         $inProgress = MaintenanceReport::where('status', 'in_progress')->count();
         $completed = MaintenanceReport::where('status', 'completed')->count();
+        $rejected = MaintenanceReport::where('status', 'rejected')->count();
 
         return [
             'datasets' => [
                 [
                     'label' => 'Jumlah Laporan',
-                    'data' => [$pending, $assigned, $inProgress, $completed],
-                    'backgroundColor' => ['#f59e0b', '#8b5cf6', '#3b82f6', '#10b981'],
-                    'borderColor' => ['#d97706', '#7c3aed', '#2563eb', '#059669'],
+                    'data' => [$pending, $assigned, $inProgress, $completed, $rejected],
+                    'backgroundColor' => ['#f59e0b', '#8b5cf6', '#3b82f6', '#10b981', '#ef4444'],
+                    'borderColor' => ['#d97706', '#7c3aed', '#2563eb', '#059669', '#dc2626'],
                     'borderWidth' => 2,
                     'borderRadius' => 8,
                     'borderSkipped' => false,
                 ],
             ],
-            'labels' => ['Menunggu', 'Ditugaskan', 'Proses', 'Selesai'],
+            'labels' => ['Menunggu', 'Ditugaskan', 'Proses', 'Selesai', 'Ditolak'],
         ];
     }
 

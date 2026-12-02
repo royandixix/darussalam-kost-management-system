@@ -19,43 +19,13 @@ class RoomForm
                     ->required(),
 
                 TextInput::make('price')
-                    ->label('Harga Sewa')
+                    ->label('Harga Sewa per Bulan')
                     ->prefix('Rp')
-                    ->placeholder('Contoh: 900.000')
-                    ->live(debounce: 300)
-                    ->afterStateUpdated(function ($state, callable $set) {
-                        if ($state === null || $state === '') {
-                            return;
-                        }
-
-                        $number = preg_replace('/[^0-9]/', '', (string) $state);
-
-                        if ($number === '') {
-                            $set('price', null);
-                            return;
-                        }
-
-                        $set('price', number_format((float) $number, 0, ',', '.'));
-                    })
-                    ->dehydrateStateUsing(function ($state) {
-                        if ($state === null || $state === '') {
-                            return null;
-                        }
-
-                        return preg_replace('/[^0-9]/', '', (string) $state);
-                    })
-                    ->formatStateUsing(function ($state) {
-                        if ($state === null || $state === '') {
-                            return null;
-                        }
-
-                        $number = preg_replace('/[^0-9]/', '', (string) $state);
-
-                        return number_format((float) $number, 0, ',', '.');
-                    })
-                    ->extraInputAttributes([
-                        'inputmode' => 'numeric',
-                    ])
+                    ->placeholder('800000')
+                    ->numeric()
+                    ->minValue(1)
+                    ->maxValue(9999999999)
+                    ->step(1)
                     ->required(),
 
                 TextInput::make('capacity')

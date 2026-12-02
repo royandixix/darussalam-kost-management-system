@@ -38,8 +38,11 @@ class MaintenanceReportExporter extends Exporter
                     'assigned' => 'Ditugaskan',
                     'in_progress' => 'Sedang Dikerjakan',
                     'completed' => 'Selesai',
+                    'rejected' => 'Ditolak',
                     default => $state,
                 }),
+            ExportColumn::make('rejection_reason')->label('Alasan Penolakan')
+                ->formatStateUsing(fn (?string $state): string => self::safeText($state)),
             ExportColumn::make('created_at')->label('Tanggal Laporan'),
             ExportColumn::make('updated_at')->label('Terakhir Diperbarui'),
         ];

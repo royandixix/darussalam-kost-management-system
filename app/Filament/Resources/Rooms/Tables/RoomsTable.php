@@ -43,6 +43,13 @@ class RoomsTable
                     ->numeric()
                     ->sortable(),
 
+                TextColumn::make('facilities')
+                    ->label('Fasilitas Kamar')
+                    ->wrap()
+                    ->searchable()
+                    ->placeholder('Belum tersedia')
+                    ->toggleable(),
+
                 ImageColumn::make('photo')
                     ->label('Foto Kamar')
                     ->disk('public')

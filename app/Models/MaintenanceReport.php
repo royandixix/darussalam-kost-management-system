@@ -18,6 +18,7 @@ class MaintenanceReport extends Model
         'photo',
         'priority',
         'status',
+        'rejection_reason',
     ];
 
     public function user(): BelongsTo

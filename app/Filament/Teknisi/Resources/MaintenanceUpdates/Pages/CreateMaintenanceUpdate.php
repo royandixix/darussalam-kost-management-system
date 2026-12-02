@@ -18,6 +18,12 @@ class CreateMaintenanceUpdate extends CreateRecord
             ->lockForUpdate()
             ->findOrFail($data['maintenance_report_id']);
 
+        if (! in_array($report->status, ['pending', 'assigned', 'in_progress'], true)) {
+            throw ValidationException::withMessages([
+                'maintenance_report_id' => 'Laporan ini sudah selesai atau ditolak.',
+            ]);
+        }
+
         if (
             $report->assigned_technician_id !== null
             && (int) $report->assigned_technician_id !== (int) Auth::id()
