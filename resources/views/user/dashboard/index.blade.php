@@ -391,4 +391,7 @@
     </div>
 </div>
 
+
+@include('user.partials.kost-location')
+
 @endsection

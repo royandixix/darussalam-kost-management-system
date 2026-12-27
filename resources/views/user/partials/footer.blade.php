@@ -1,17 +1,80 @@
+@php
+    $kostProfile = \App\Models\KostProfile::current();
+@endphp
+
 <div class="site-footer">
     <div class="container">
         <div class="row">
             <div class="col-lg-4">
                 <div class="widget">
-                    <h3>Darussalam Kost</h3>
+                    <h3>{{ $kostProfile->name }}</h3>
                     <address>
                         Hunian khusus putri dengan layanan pemesanan kamar berbasis website.
                     </address>
 
                     <ul class="list-unstyled links">
-                        <li><a href="#">Makassar, Indonesia</a></li>
-                        <li><a href="tel://081234567890">0812-3456-7890</a></li>
-                        <li><a href="mailto:darussalamkost@gmail.com">darussalamkost@gmail.com</a></li>
+                        
+<li class="mb-3">
+
+    <a
+        href="{{ $kostProfile->googleMapsUrl() }}"
+        target="_blank"
+        rel="noopener noreferrer"
+        style="display:flex;align-items:flex-start;gap:10px;line-height:1.8;"
+    >
+        <span
+            class="icon-map-marker"
+            style="margin-top:6px;"
+            aria-hidden="true"
+        ></span>
+
+        <span>{{ $kostProfile->address }}</span>
+    </a>
+
+</li>
+
+@if(filled($kostProfile->phone))
+    <li class="mb-2">
+        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $kostProfile->phone) }}">
+            <span class="icon-phone me-2"></span>
+            {{ $kostProfile->phone }}
+        </a>
+    </li>
+@endif
+
+@if($kostProfile->whatsappUrl())
+    <li class="mb-2">
+        <a
+            href="{{ $kostProfile->whatsappUrl() }}"
+            target="_blank"
+            rel="noopener noreferrer"
+        >
+            <span class="icon-whatsapp me-2"></span>
+            Hubungi WhatsApp
+        </a>
+    </li>
+@endif
+
+@if(filled($kostProfile->email))
+    <li class="mb-2">
+        <a href="mailto:{{ $kostProfile->email }}">
+            <span class="icon-envelope me-2"></span>
+            {{ $kostProfile->email }}
+        </a>
+    </li>
+@endif
+
+<li class="mt-3">
+    <a
+        href="{{ $kostProfile->directionsUrl() }}"
+        target="_blank"
+        rel="noopener noreferrer"
+    >
+        <span class="icon-location-arrow me-2"></span>
+        Petunjuk Arah
+    </a>
+</li>
+
                     </ul>
                 </div>
             </div>
