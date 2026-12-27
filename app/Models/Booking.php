@@ -38,7 +38,65 @@ class Booking extends Model
 
     public function payment(): HasOne
     {
-        return $this->hasOne(Payment::class);
+        return $this->hasOne(Payment::class)
+            ->latestOfMany();
+    }
+
+    public function payments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(Payment::class)
+            ->orderBy('installment');
+    }
+
+    public function firstPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class)
+            ->where('installment', 1);
+    }
+
+    public function settlementPayment(): HasOne
+    {
+        return $this->hasOne(Payment::class)
+            ->where('installment', 2);
+    }
+
+    public function monthlyRent(): float
+    {
+        return round(
+            (float) $this->total_price
+            / max(1, (int) $this->duration_month),
+            2
+        );
+    }
+
+    public function downPaymentAmount(): float
+    {
+        return ceil($this->monthlyRent() / 2);
+    }
+
+    public function remainingBalance(): float
+    {
+        $first = $this->firstPayment;
+
+        if (!$first || !$first->is_dp) {
+            return 0;
+        }
+
+        if ($this->settlementPayment?->status === 'verified') {
+            return 0;
+        }
+
+        if ($first->status !== 'verified') {
+            return $this->monthlyRent();
+        }
+
+        return max(
+            0,
+            round(
+                $this->monthlyRent() - (float) $first->amount,
+                2
+            )
+        );
     }
 
     public function feedback(): HasOne

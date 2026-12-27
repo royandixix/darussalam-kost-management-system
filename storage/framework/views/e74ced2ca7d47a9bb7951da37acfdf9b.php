@@ -1,7 +1,3 @@
-<?php
-    use Filament\Support\Enums\VerticalAlignment;
-?>
-
 <?php $attributes ??= new \Illuminate\View\ComponentAttributeBag;
 
 $__newAttributes = [];
@@ -14,7 +10,7 @@ $__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames(([
     'hasInlineLabel' => null,
     'hasNestedRecursiveValidationRules' => null,
     'id' => null,
-    'inlineLabelVerticalAlignment' => VerticalAlignment::Start,
+    'inlineLabelVerticalAlignment' => null,
     'isDisabled' => null,
     'label' => null,
     'labelPrefix' => null,
@@ -22,6 +18,7 @@ $__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames(([
     'labelSuffix' => null,
     'labelTag' => 'label',
     'required' => null,
+    'shouldRenderRequiredMarkDescription' => null,
     'shouldShowAllValidationMessages' => null,
     'statePath' => null,
 ]));
@@ -48,7 +45,7 @@ foreach (array_filter(([
     'hasInlineLabel' => null,
     'hasNestedRecursiveValidationRules' => null,
     'id' => null,
-    'inlineLabelVerticalAlignment' => VerticalAlignment::Start,
+    'inlineLabelVerticalAlignment' => null,
     'isDisabled' => null,
     'label' => null,
     'labelPrefix' => null,
@@ -56,6 +53,7 @@ foreach (array_filter(([
     'labelSuffix' => null,
     'labelTag' => 'label',
     'required' => null,
+    'shouldRenderRequiredMarkDescription' => null,
     'shouldShowAllValidationMessages' => null,
     'statePath' => null,
 ]), 'is_string', ARRAY_FILTER_USE_KEY) as $__key => $__value) {
@@ -71,11 +69,17 @@ foreach ($attributes->all() as $__key => $__value) {
 unset($__defined_vars, $__key, $__value); ?>
 
 <?php
+    use Filament\Forms\Components\Contracts\HasNestedRecursiveValidationRules;
+    use Filament\Forms\Components\Field;
+    use Filament\Support\Enums\VerticalAlignment;
     use Illuminate\Support\Arr;
+    use Illuminate\View\ComponentSlot;
+
+    $inlineLabelVerticalAlignment ??= VerticalAlignment::Start;
 
     if ($field) {
         $hasInlineLabel ??= $field->hasInlineLabel();
-        $hasNestedRecursiveValidationRules ??= $field instanceof \Filament\Forms\Components\Contracts\HasNestedRecursiveValidationRules;
+        $hasNestedRecursiveValidationRules ??= $field instanceof HasNestedRecursiveValidationRules;
         $id ??= $field->getId();
         $isDisabled ??= $field->isDisabled();
         $label ??= $field->getLabel();
@@ -86,14 +90,27 @@ unset($__defined_vars, $__key, $__value); ?>
         $shouldShowAllValidationMessages ??= $field->shouldShowAllValidationMessages();
     }
 
+    $shouldRenderRequiredMarkDescription ??= $field?->shouldRenderRequiredMarkDescription() ?? true;
+
     $aboveLabelSchema = $field?->getChildSchema($field::ABOVE_LABEL_SCHEMA_KEY)?->toHtmlString();
     $belowLabelSchema = $field?->getChildSchema($field::BELOW_LABEL_SCHEMA_KEY)?->toHtmlString();
     $beforeLabelSchema = $field?->getChildSchema($field::BEFORE_LABEL_SCHEMA_KEY)?->toHtmlString();
     $afterLabelSchema = $field?->getChildSchema($field::AFTER_LABEL_SCHEMA_KEY)?->toHtmlString();
-    $aboveContentSchema = $field?->getChildSchema($field::ABOVE_CONTENT_SCHEMA_KEY)?->toHtmlString();
+
+    $aboveContentSchema = $field?->getChildSchema($field::ABOVE_CONTENT_SCHEMA_KEY);
+    $hasAboveContentSchema = $field?->hasChildSchemaConfiguration($field::ABOVE_CONTENT_SCHEMA_KEY) || $aboveContentSchema;
+    $aboveContentSchema = $aboveContentSchema?->toHtmlString();
+
     $belowContentSchema = $field?->getChildSchema($field::BELOW_CONTENT_SCHEMA_KEY)?->toHtmlString();
-    $beforeContentSchema = $field?->getChildSchema($field::BEFORE_CONTENT_SCHEMA_KEY)?->toHtmlString();
-    $afterContentSchema = $field?->getChildSchema($field::AFTER_CONTENT_SCHEMA_KEY)?->toHtmlString();
+
+    $beforeContentSchema = $field?->getChildSchema($field::BEFORE_CONTENT_SCHEMA_KEY);
+    $hasBeforeContentSchema = $field?->hasChildSchemaConfiguration($field::BEFORE_CONTENT_SCHEMA_KEY) || $beforeContentSchema;
+    $beforeContentSchema = $beforeContentSchema?->toHtmlString();
+
+    $afterContentSchema = $field?->getChildSchema($field::AFTER_CONTENT_SCHEMA_KEY);
+    $hasAfterContentSchema = $field?->hasChildSchemaConfiguration($field::AFTER_CONTENT_SCHEMA_KEY) || $afterContentSchema;
+    $afterContentSchema = $afterContentSchema?->toHtmlString();
+
     $aboveErrorMessageSchema = $field?->getChildSchema($field::ABOVE_ERROR_MESSAGE_SCHEMA_KEY)?->toHtmlString();
     $belowErrorMessageSchema = $field?->getChildSchema($field::BELOW_ERROR_MESSAGE_SCHEMA_KEY)?->toHtmlString();
 
@@ -101,7 +118,7 @@ unset($__defined_vars, $__key, $__value); ?>
 
     if ($hasError && filled($statePath) && blank($errorMessage) && blank($errorMessages)) {
         if ($shouldShowAllValidationMessages) {
-            $errorMessages = $errors->has($statePath) ? $errors->get($statePath) : ($hasNestedRecursiveValidationRules ? $errors->get("{$statePath}.*") : []);
+            $errorMessages = $errors->has($statePath) ? $errors->get($statePath) : ($hasNestedRecursiveValidationRules ? Arr::flatten($errors->get("{$statePath}.*")) : []);
 
             if (count($errorMessages) === 1) {
                 $errorMessage = Arr::first($errorMessages);
@@ -128,7 +145,7 @@ unset($__defined_vars, $__key, $__value); ?>
 
             <?php if($labelTag === 'label'): ?>
                 for="<?php echo e($id); ?>"
-            <?php else: ?>
+            <?php elseif(filled($id)): ?>
                 id="<?php echo e($id); ?>-label"
             <?php endif; ?>
             class="fi-fo-field-label fi-sr-only"
@@ -140,19 +157,19 @@ unset($__defined_vars, $__key, $__value); ?>
 
     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if((filled($label) && (! $labelSrOnly)) || $hasInlineLabel || $aboveLabelSchema || $belowLabelSchema || $beforeLabelSchema || $afterLabelSchema || $labelPrefix || $labelSuffix): ?>
         <div
-            class="<?php echo \Illuminate\Support\Arr::toCssClasses([
+            class="<?php echo e(\Illuminate\Support\Arr::toCssClasses([
                 'fi-fo-field-label-col',
                 "fi-vertical-align-{$inlineLabelVerticalAlignment->value}" => $hasInlineLabel,
-            ]); ?>"
+            ]), false); ?>"
         >
             <?php echo e($aboveLabelSchema); ?>
 
 
             <div
-                class="<?php echo \Illuminate\Support\Arr::toCssClasses([
+                class="<?php echo e(\Illuminate\Support\Arr::toCssClasses([
                     'fi-fo-field-label-ctn',
-                    ($label instanceof \Illuminate\View\ComponentSlot) ? $label->attributes->get('class') : null,
-                ]); ?>"
+                    ($label instanceof ComponentSlot) ? $label->attributes->get('class') : null,
+                ]), false); ?>"
             >
                 <?php echo e($beforeLabelSchema); ?>
 
@@ -162,7 +179,7 @@ unset($__defined_vars, $__key, $__value); ?>
 
                         <?php if($labelTag === 'label'): ?>
                             for="<?php echo e($id); ?>"
-                        <?php else: ?>
+                        <?php elseif(filled($id)): ?>
                             id="<?php echo e($id); ?>-label"
                         <?php endif; ?>
                         class="fi-fo-field-label"
@@ -172,7 +189,13 @@ unset($__defined_vars, $__key, $__value); ?>
 
                         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(filled($label) && (! $labelSrOnly)): ?>
                             <span class="fi-fo-field-label-content">
-                                <?php echo e($label); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($required && (! $isDisabled)): ?><sup class="fi-fo-field-label-required-mark">*</sup>
+                                <?php echo e($label); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($required && (! $isDisabled)): ?><sup aria-hidden="true" class="fi-fo-field-label-required-mark">*</sup>
+                                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($shouldRenderRequiredMarkDescription): ?>
+                                        <span class="fi-sr-only">
+                                            <?php echo e(__('filament::components/required-mark.label')); ?>
+
+                                        </span>
+                                    <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                                 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
                             </span>
                         <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
@@ -193,13 +216,26 @@ unset($__defined_vars, $__key, $__value); ?>
 
     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if((! \Filament\Support\is_slot_empty($slot)) || $hasError || $aboveContentSchema || $belowContentSchema || $beforeContentSchema || $afterContentSchema || $aboveErrorMessageSchema || $belowErrorMessageSchema): ?>
         <div class="fi-fo-field-content-col">
-            <?php echo e($aboveContentSchema); ?>
+            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasAboveContentSchema): ?>
+                <div class="fi-fo-field-content-slot">
+                    <?php echo e($aboveContentSchema); ?>
 
+                </div>
+            <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
-            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($beforeContentSchema || $afterContentSchema): ?>
-                <div class="fi-fo-field-content-ctn">
-                    <?php echo e($beforeContentSchema); ?>
+            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasBeforeContentSchema || $hasAfterContentSchema): ?>
+                <div
+                    class="<?php echo e(\Illuminate\Support\Arr::toCssClasses([
+                        'fi-fo-field-content-ctn',
+                        'fi-empty' => ! ($beforeContentSchema || $afterContentSchema),
+                    ]), false); ?>"
+                >
+                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasBeforeContentSchema): ?>
+                        <div class="fi-fo-field-content-slot">
+                            <?php echo e($beforeContentSchema); ?>
 
+                        </div>
+                    <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
                     <div class="fi-fo-field-content">
                         <?php echo e($slot); ?>
@@ -223,6 +259,9 @@ unset($__defined_vars, $__key, $__value); ?>
 
                 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(filled($errorMessages)): ?>
                     <ul
+                        <?php if(filled($id)): ?>
+                            id="<?php echo e($id); ?>-error"
+                        <?php endif; ?>
                         data-validation-error
                         class="fi-fo-field-wrp-error-list"
                     >
@@ -240,6 +279,9 @@ unset($__defined_vars, $__key, $__value); ?>
                     </ul>
                 <?php elseif($areHtmlErrorMessagesAllowed): ?>
                     <div
+                        <?php if(filled($id)): ?>
+                            id="<?php echo e($id); ?>-error"
+                        <?php endif; ?>
                         data-validation-error
                         class="fi-fo-field-wrp-error-message"
                     >
@@ -248,6 +290,9 @@ unset($__defined_vars, $__key, $__value); ?>
                     </div>
                 <?php else: ?>
                     <p
+                        <?php if(filled($id)): ?>
+                            id="<?php echo e($id); ?>-error"
+                        <?php endif; ?>
                         data-validation-error
                         class="fi-fo-field-wrp-error-message"
                     >
@@ -260,6 +305,13 @@ unset($__defined_vars, $__key, $__value); ?>
 
             <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
         </div>
+    <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
+    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(($field instanceof Field) && filled($requiredDescription = $field->getRequiredDescription())): ?>
+        <span id="<?php echo e($id); ?>-required" class="fi-sr-only">
+            <?php echo e($requiredDescription); ?>
+
+        </span>
     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 </div>
 <?php /**PATH /Users/mac/Downloads/darussalam-kost-1/vendor/filament/forms/resources/views/components/field-wrapper.blade.php ENDPATH**/ ?>

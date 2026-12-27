@@ -63,21 +63,19 @@ foreach ($attributes->all() as $__key => $__value) {
 unset($__defined_vars, $__key, $__value); ?>
 
 <?php
+    use Filament\Actions\Action;
+    use Filament\Support\View\ComponentAttributeBag;
     use Filament\Support\View\Components\InputComponent\WrapperComponent\IconComponent;
-    use Illuminate\View\ComponentAttributeBag;
 
     $prefixActions = array_filter(
         $prefixActions,
-        fn (\Filament\Actions\Action $prefixAction): bool => $prefixAction->isVisible(),
+        fn (Action $prefixAction): bool => $prefixAction->isVisible(),
     );
 
     $suffixActions = array_filter(
         $suffixActions,
-        fn (\Filament\Actions\Action $suffixAction): bool => $suffixAction->isVisible(),
+        fn (Action $suffixAction): bool => $suffixAction->isVisible(),
     );
-
-    $hasPrefix = count($prefixActions) || $prefixIcon || filled($prefix);
-    $hasSuffix = count($suffixActions) || $suffixIcon || filled($suffix);
 
     $hasAlpineDisabledClasses = filled($alpineDisabled);
     $hasAlpineValidClasses = filled($alpineValid);
@@ -91,9 +89,25 @@ unset($__defined_vars, $__key, $__value); ?>
         $loadingIndicatorTarget = html_entity_decode($wireTarget, ENT_QUOTES);
     }
 
-    $hasFocusInputListener = $attributes->has('x-on:focus-input.stop');
-    $canClickPrefixAffix = $hasFocusInputListener && ($prefixIcon || filled($prefix));
-    $canClickSuffixAffix = $hasFocusInputListener && ($suffixIcon || filled($suffix));
+    $loadingDelay = ($prefixIcon || $prefixIconAlias || $suffixIcon || $suffixIconAlias || $hasLoadingIndicator)
+        ? config('filament.livewire_loading_delay', 'default')
+        : null;
+
+    $prefixIconHtml = ($prefixIcon || $prefixIconAlias)
+        ? \Filament\Support\generate_icon_html($prefixIcon, $prefixIconAlias, (new ComponentAttributeBag)
+            ->color(IconComponent::class, $prefixIconColor))
+        : null;
+
+    $suffixIconHtml = ($suffixIcon || $suffixIconAlias)
+        ? \Filament\Support\generate_icon_html($suffixIcon, $suffixIconAlias, (new ComponentAttributeBag)
+            ->color(IconComponent::class, $suffixIconColor))
+        : null;
+
+    $hasPrefix = count($prefixActions) || ($prefixIconHtml !== null) || filled($prefix);
+    $hasSuffix = count($suffixActions) || ($suffixIconHtml !== null) || filled($suffix);
+
+    $canClickPrefixAffix = ($prefixIconHtml !== null) || filled($prefix);
+    $canClickSuffixAffix = ($suffixIconHtml !== null) || filled($suffix);
 ?>
 
 <div
@@ -107,35 +121,31 @@ unset($__defined_vars, $__key, $__value); ?>
     <?php endif; ?>
     <?php echo e($attributes
             ->except(['wire:target', 'tabindex'])
+            ->merge([
+                'wire:loading.class.delay.' . $loadingDelay => $hasLoadingIndicator ? $attributes->prepends('fi-loading') : null,
+                'wire:target' => $hasLoadingIndicator ? $loadingIndicatorTarget : null,
+            ], escape: false)
             ->class([
                 'fi-input-wrp',
-                'fi-disabled' => (! $hasAlpineClasses) && $disabled,
-                'fi-invalid' => (! $hasAlpineClasses) && (! $valid),
+                'fi-disabled' => (! $hasAlpineDisabledClasses) && $disabled,
+                'fi-invalid' => (! $hasAlpineValidClasses) && (! $valid),
             ])); ?>
 
 >
     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasPrefix || $hasLoadingIndicator): ?>
         <div
-            <?php if(! $hasPrefix): ?>
-                wire:loading.delay.<?php echo e(config('filament.livewire_loading_delay', 'default')); ?>.flex
-                wire:target="<?php echo e($loadingIndicatorTarget); ?>"
-                <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::$currentLoop['key'] = ''.e(\Illuminate\Support\Str::random()).''; ?>wire:key="<?php echo e(\Illuminate\Support\Str::random()); ?>" 
-            <?php endif; ?>
             <?php if($canClickPrefixAffix): ?>
-                x-on:click="$dispatch('focus-input')"
+                x-on:click="! $event.target.closest('.fi-input-wrp-actions') && $dispatch('focus-input')"
             <?php endif; ?>
-            class="<?php echo \Illuminate\Support\Arr::toCssClasses([
+            class="<?php echo e(\Illuminate\Support\Arr::toCssClasses([
                 'fi-input-wrp-prefix',
                 'fi-input-wrp-prefix-has-content' => $hasPrefix,
                 'fi-inline' => $inlinePrefix,
                 'fi-input-wrp-prefix-has-label' => filled($prefix),
-            ]); ?>"
+            ]), false); ?>"
         >
             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(count($prefixActions)): ?>
-                <div
-                    class="<?php echo \Illuminate\Support\Arr::toCssClasses(['fi-input-wrp-actions']); ?>"
-                    <?php if($canClickPrefixAffix): ?> x-on:click.stop <?php endif; ?>
-                >
+                <div class="<?php echo e(\Illuminate\Support\Arr::toCssClasses(['fi-input-wrp-actions']), false); ?>">
                     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $prefixActions; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $prefixAction): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
                         <?php echo e($prefixAction); ?>
 
@@ -143,19 +153,11 @@ unset($__defined_vars, $__key, $__value); ?>
                 </div>
             <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
-            <?php echo e(\Filament\Support\generate_icon_html($prefixIcon, $prefixIconAlias, (new \Illuminate\View\ComponentAttributeBag)
-                    ->merge([
-                        'wire:loading.remove.delay.' . config('filament.livewire_loading_delay', 'default') => $hasLoadingIndicator,
-                        'wire:target' => $hasLoadingIndicator ? $loadingIndicatorTarget : false,
-                    ], escape: false)
-                    ->color(IconComponent::class, $prefixIconColor))); ?>
+            <?php echo e($prefixIconHtml); ?>
 
 
             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasLoadingIndicator): ?>
-                <?php echo e(\Filament\Support\generate_loading_indicator_html((new \Illuminate\View\ComponentAttributeBag([
-                        'wire:loading.delay.' . config('filament.livewire_loading_delay', 'default') => $hasPrefix,
-                        'wire:target' => $hasPrefix ? $loadingIndicatorTarget : null,
-                    ]))->color(IconComponent::class, 'gray'))); ?>
+                <?php echo e(\Filament\Support\generate_loading_indicator_html((new ComponentAttributeBag)->color(IconComponent::class, 'gray'))); ?>
 
             <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
@@ -169,17 +171,10 @@ unset($__defined_vars, $__key, $__value); ?>
     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
     <div
-        <?php if($hasLoadingIndicator && (! $hasPrefix)): ?>
-            <?php if($inlinePrefix): ?>
-                wire:loading.delay.<?php echo e(config('filament.livewire_loading_delay', 'default')); ?>.class.remove="ps-3"
-            <?php endif; ?>
-
-            wire:target="<?php echo e($loadingIndicatorTarget); ?>"
-        <?php endif; ?>
-        class="<?php echo \Illuminate\Support\Arr::toCssClasses([
+        class="<?php echo e(\Illuminate\Support\Arr::toCssClasses([
             'fi-input-wrp-content-ctn',
             'fi-input-wrp-content-ctn-ps' => $hasLoadingIndicator && (! $hasPrefix) && $inlinePrefix,
-        ]); ?>"
+        ]), false); ?>"
     >
         <?php echo e($slot); ?>
 
@@ -188,13 +183,13 @@ unset($__defined_vars, $__key, $__value); ?>
     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasSuffix): ?>
         <div
             <?php if($canClickSuffixAffix): ?>
-                x-on:click="$dispatch('focus-input')"
+                x-on:click="! $event.target.closest('.fi-input-wrp-actions') && $dispatch('focus-input')"
             <?php endif; ?>
-            class="<?php echo \Illuminate\Support\Arr::toCssClasses([
+            class="<?php echo e(\Illuminate\Support\Arr::toCssClasses([
                 'fi-input-wrp-suffix',
                 'fi-inline' => $inlineSuffix,
                 'fi-input-wrp-suffix-has-label' => filled($suffix),
-            ]); ?>"
+            ]), false); ?>"
         >
             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(filled($suffix)): ?>
                 <span class="fi-input-wrp-label">
@@ -203,19 +198,11 @@ unset($__defined_vars, $__key, $__value); ?>
                 </span>
             <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
-            <?php echo e(\Filament\Support\generate_icon_html($suffixIcon, $suffixIconAlias, (new \Illuminate\View\ComponentAttributeBag)
-                    ->merge([
-                        'wire:loading.remove.delay.' . config('filament.livewire_loading_delay', 'default') => $hasLoadingIndicator,
-                        'wire:target' => $hasLoadingIndicator ? $loadingIndicatorTarget : false,
-                    ], escape: false)
-                    ->color(IconComponent::class, $suffixIconColor))); ?>
+            <?php echo e($suffixIconHtml); ?>
 
 
             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(count($suffixActions)): ?>
-                <div
-                    class="<?php echo \Illuminate\Support\Arr::toCssClasses(['fi-input-wrp-actions']); ?>"
-                    <?php if($canClickSuffixAffix): ?> x-on:click.stop <?php endif; ?>
-                >
+                <div class="<?php echo e(\Illuminate\Support\Arr::toCssClasses(['fi-input-wrp-actions']), false); ?>">
                     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $suffixActions; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $suffixAction): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
                         <?php echo e($suffixAction); ?>
 

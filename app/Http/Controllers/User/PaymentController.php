@@ -31,7 +31,9 @@ class PaymentController extends Controller
         $bookings = Booking::with(['room', 'payment'])
             ->where('user_id', Auth::id())
             ->where('status', 'pending')
-            ->whereHas('payment', fn ($query) => $query->where('status', 'rejected'))
+            ->whereHas('payment', fn ($query) => $query
+                ->where('status', 'rejected')
+                ->where('installment', 1))
             ->latest()
             ->get();
 
@@ -81,10 +83,94 @@ class PaymentController extends Controller
                     ->lockForUpdate()
                     ->firstOrFail();
 
-                $payment = Payment::query()
+                $stages = Payment::query()
                     ->where('booking_id', $booking->id)
+                    ->orderBy('installment')
                     ->lockForUpdate()
-                    ->firstOrFail();
+                    ->get();
+
+                $first = $stages->firstWhere('installment', 1);
+                $second = $stages->firstWhere('installment', 2);
+
+                if (!$first) {
+                    throw ValidationException::withMessages([
+                        'booking_id' => 'Pembayaran awal tidak ditemukan.',
+                    ]);
+                }
+
+                $isSettlement = request()->boolean('pay_balance');
+                $payment = $first;
+
+                if ($isSettlement) {
+
+                    if (!$first->isDownPayment()
+                        || $first->status !== 'verified'
+                    ) {
+                        throw ValidationException::withMessages([
+                            'booking_id' => 'DP belum diverifikasi.',
+                        ]);
+                    }
+
+                    if (!$first->balance_due_at
+                        || now()->gte($first->balance_due_at)
+                    ) {
+                        throw ValidationException::withMessages([
+                            'booking_id' => 'Batas pelunasan telah berakhir. Hubungi admin.',
+                        ]);
+                    }
+
+                    if ($validated['payment_method'] !== 'bank_transfer'
+                        || !$newProofPath
+                    ) {
+                        throw ValidationException::withMessages([
+                            'payment_proof' => 'Upload bukti transfer pelunasan.',
+                        ]);
+                    }
+
+                    if ($second && $second->status !== 'rejected') {
+                        throw ValidationException::withMessages([
+                            'booking_id' => 'Pelunasan sudah dikirim atau diverifikasi.',
+                        ]);
+                    }
+
+                    $remaining = round(
+                        $booking->monthlyRent() - (float) $first->amount,
+                        2
+                    );
+
+                    if ($remaining <= 0) {
+                        throw ValidationException::withMessages([
+                            'booking_id' => 'Tidak ada sisa tagihan.',
+                        ]);
+                    }
+
+                    $data = [
+                        'booking_id' => $booking->id,
+                        'installment' => 2,
+                        'is_dp' => false,
+                        'amount' => $remaining,
+                        'payment_method' => 'bank_transfer',
+                        'sender_name' => $validated['sender_name'],
+                        'sender_bank' => $validated['sender_bank'],
+                        'payment_proof' => $newProofPath,
+                        'payment_date' => now(),
+                        'status' => 'pending',
+                        'note' => null,
+                    ];
+
+                    if ($second) {
+                        $oldProofPath = $second->payment_proof;
+                        $second->update($data);
+                        $payment = $second;
+                    } else {
+                        $payment = Payment::query()->create($data);
+                    }
+
+                    return $payment->fresh([
+                        'booking.user',
+                        'booking.room'
+                    ]);
+                }
 
                 if ($payment->status !== 'rejected') {
                     throw ValidationException::withMessages([
@@ -95,7 +181,7 @@ class PaymentController extends Controller
                 $oldProofPath = $payment->payment_proof;
 
                 $payment->update([
-                    'amount' => $booking->room->price,
+                    'amount' => $payment->amount,
                     'payment_method' => $validated['payment_method'],
                     'sender_name' => in_array($validated['payment_method'], ['bank_transfer', 'qris'], true)
                         ? ($validated['sender_name'] ?? null)
@@ -124,14 +210,16 @@ class PaymentController extends Controller
         }
 
         $notifications->admins(
-            'Pembayaran dikirim ulang',
-            $payment->booking->user->name . ' mengirim ulang pembayaran kamar ' . $payment->booking->room->room_number . '.',
+            $payment->isSettlement()
+                ? 'Bukti pelunasan baru'
+                : 'Pembayaran dikirim ulang',
+            $payment->booking->user->name . ' mengirim bukti pembayaran kamar ' . $payment->booking->room->room_number . '.',
             PaymentResource::getUrl('edit', ['record' => $payment]),
             'warning',
         );
 
         return redirect()
             ->route('user.payments.index')
-            ->with('success', 'Pembayaran berhasil dikirim ulang. Silakan tunggu verifikasi admin.');
+            ->with('success', 'Bukti pembayaran berhasil dikirim. Silakan tunggu verifikasi admin.');
     }
 }

@@ -1,4 +1,6 @@
 <?php
+    use Filament\Support\View\ComponentAttributeBag;
+
     $columns = $this->getColumns();
     $pollingInterval = $this->getPollingInterval();
 
@@ -11,7 +13,7 @@
 <?php if (isset($component)) { $__componentOriginalb525200bfa976483b4eaa0b7685c6e24 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalb525200bfa976483b4eaa0b7685c6e24 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'filament-widgets::components.widget','data' => ['attributes' => 
-        (new \Illuminate\View\ComponentAttributeBag)
+        (new ComponentAttributeBag)
             ->merge([
                 'wire:poll.' . $pollingInterval => $pollingInterval ? true : null,
             ], escape: false)
@@ -26,7 +28,7 @@
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['attributes' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(
-        (new \Illuminate\View\ComponentAttributeBag)
+        (new ComponentAttributeBag)
             ->merge([
                 'wire:poll.' . $pollingInterval => $pollingInterval ? true : null,
             ], escape: false)

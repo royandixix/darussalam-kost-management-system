@@ -99,6 +99,53 @@
             </div>
         </div>
 
+
+        <div class="row g-3 mb-4" id="room-summary">
+            @foreach([
+                ['total', 'Total Kamar', 'primary'],
+                ['available', 'Kamar Kosong', 'success'],
+                ['occupied', 'Kamar Terisi', 'danger'],
+                ['maintenance', 'Dalam Perbaikan', 'warning'],
+                ['reserved', 'Sedang Dipesan', 'secondary'],
+            ] as [$key, $label, $color])
+                <div class="col-6 col-md">
+                    <div class="border bg-white p-3 h-100"
+                         style="border-top: 4px solid var(--bs-{{ $color }}) !important;">
+                        <small class="text-muted d-block mb-2">
+                            {{ $label }}
+                        </small>
+                        <h2 class="text-{{ $color }} fw-bold mb-0">
+                            {{ $summary[$key] }}
+                        </h2>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <div class="border bg-white p-3 mb-5">
+            <div class="fw-semibold mb-3">Filter Status Kamar</div>
+
+            <div class="d-flex flex-wrap gap-2">
+                @foreach([
+                    'all' => 'Semua Kamar',
+                    'available' => 'Kamar Kosong',
+                    'occupied' => 'Kamar Terisi',
+                    'maintenance' => 'Perbaikan',
+                    'reserved' => 'Sedang Dipesan',
+                ] as $key => $label)
+                    <a href="{{ route('user.rooms.index', ['status' => $key]) }}"
+                       class="btn {{ $status === $key ? 'btn-primary' : 'btn-outline-primary' }} px-3 py-2">
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
+
+            <small class="text-muted d-block mt-3">
+                Menampilkan {{ $rooms->count() }} dari
+                {{ $summary['total'] }} kamar.
+            </small>
+        </div>
+
         <div class="row align-items-stretch">
 
             @forelse($rooms as $room)
@@ -124,17 +171,11 @@
                                 Kamar {{ $room->room_number }}
                             </span>
 
-                            <span class="city d-block mb-3 room-status">
-                                @if($room->status === 'available')
-                                    Tersedia
-                                @elseif($room->status === 'occupied')
-                                    Terisi
-                                @elseif($room->status === 'maintenance')
-                                    Perbaikan
-                                @else
-                                    {{ $room->status }}
-                                @endif
-                            </span>
+                            <div class="room-status mb-3">
+                                <span class="badge bg-{{ $room->statusColor() }} {{ $room->statusColor() === 'warning' ? 'text-dark' : 'text-white' }} px-3 py-2">
+                                    {{ $room->statusLabel() }}
+                                </span>
+                            </div>
 
                             <div class="specs room-specs mb-4">
                                 <span class="d-flex align-items-center">
@@ -155,11 +196,11 @@
                             <div class="room-action">
                                 <button
                                     type="button"
-                                    class="btn {{ $room->status === 'available' ? 'btn-primary' : 'btn-outline-primary' }} py-2 px-3 w-100"
+                                    class="btn {{ $room->isAvailableForBooking() ? 'btn-primary' : 'btn-outline-primary' }} py-2 px-3 w-100"
                                     data-bs-toggle="modal"
                                     data-bs-target="#roomModal{{ $room->id }}"
                                 >
-                                    @if($room->status === 'available')
+                                    @if($room->isAvailableForBooking())
                                         Lihat Detail
                                     @else
                                         Lihat Info
@@ -179,11 +220,11 @@
                         <span class="flaticon-house"></span>
 
                         <h3 class="mb-3">
-                            Belum Ada Data Kamar
+                            Tidak Ada Kamar
                         </h3>
 
                         <p class="text-dark mb-0">
-                            Saat ini belum ada data kamar yang tersedia.
+                            Tidak ada kamar yang sesuai dengan filter yang dipilih.
                         </p>
                     </div>
                 </div>

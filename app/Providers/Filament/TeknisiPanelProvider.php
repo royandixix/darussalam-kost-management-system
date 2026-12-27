@@ -28,11 +28,12 @@ class TeknisiPanelProvider extends PanelProvider
         return $panel
             ->id('teknisi')
             ->path('teknisi')
+            ->authGuard('teknisi')
             ->login()
             ->profile()
             ->databaseNotifications()
             ->databaseNotificationsPolling('5s')
-            ->brandName(fn () => Auth::check() ? 'Teknisi • ' . Auth::user()->name : 'Teknisi Kost Darussalam')
+            ->brandName(fn () => Auth::guard('teknisi')->check() ? 'Teknisi • ' . Auth::guard('teknisi')->user()->name : 'Teknisi Kost Darussalam')
             ->favicon(asset('images/favicon.png'))
             ->brandLogoHeight('2.5rem')
             ->colors([
@@ -70,6 +71,7 @@ class TeknisiPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                \App\Http\Middleware\SelectPanelGuard::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 PreventRequestsDuringMaintenance::class,

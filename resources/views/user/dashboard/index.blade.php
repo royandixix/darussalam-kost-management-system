@@ -9,6 +9,34 @@
 <div class="section" style="padding-top: 140px;">
     <div class="container">
 
+
+        <div id="kost-information"
+             class="mb-5 p-4 p-lg-5 text-white"
+             style="background: linear-gradient(135deg, #005555, #003838); border-radius: 12px;">
+
+            <span class="badge bg-white text-dark px-3 py-2 mb-3">
+                KHUSUS PUTRI
+            </span>
+
+            <h1 class="text-white fw-bold mb-3">
+                Darussalam Kost
+            </h1>
+
+            <h4 class="text-white mb-3">
+                Hunian Khusus Putri
+            </h4>
+
+            <p class="text-white mb-4">
+                Temukan kamar, ajukan pemesanan, dan kelola
+                kebutuhan sewa melalui satu platform.
+            </p>
+
+            <a href="{{ route('user.rooms.index') }}"
+               class="btn btn-light text-dark px-4 py-3">
+                Lihat Kamar
+            </a>
+        </div>
+
         <div class="row mb-5 align-items-center">
             <div class="col-12 col-lg-7 mb-4 mb-lg-0">
                 <h2 class="font-weight-bold text-primary heading mb-3">

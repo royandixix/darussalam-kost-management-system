@@ -47,6 +47,34 @@ class BookingLifecycleService
             $room = Room::query()->lockForUpdate()->findOrFail($booking->room_id);
             $paymentStatus = $booking->payment?->status;
 
+            if ($booking->payment?->isDownPayment()) {
+                $paymentStatus = 'pending';
+            }
+
+            if (
+                $booking->status === 'rejected'
+                && Payment::query()
+                    ->where('booking_id', $booking->id)
+                    ->where('is_dp', true)
+                    ->where('status', 'verified')
+                    ->where('balance_due_at', '>', now())
+                    ->exists()
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'Masa pelunasan DP masih aktif.',
+                ]);
+            }
+
+            if (
+                $booking->status === 'rejected'
+                && $booking->payment?->isSettlement()
+                && $paymentStatus === 'pending'
+            ) {
+                throw ValidationException::withMessages([
+                    'status' => 'Periksa bukti pelunasan terlebih dahulu.',
+                ]);
+            }
+
             if (in_array($booking->status, ['approved', 'completed'], true) && $paymentStatus !== 'verified') {
                 throw ValidationException::withMessages([
                     'status' => 'Pemesanan hanya dapat disetujui atau diselesaikan setelah pembayaran terverifikasi.',
@@ -147,6 +175,90 @@ class BookingLifecycleService
                     throw ValidationException::withMessages([
                         'status' => 'Pembayaran tidak dapat diverifikasi karena kamar sudah ditempati booking lain.',
                     ]);
+                }
+
+                if ($payment->isDownPayment()) {
+
+                    if ($booking->status !== 'pending') {
+                        throw ValidationException::withMessages([
+                            'status' => 'Pemesanan tidak aktif.',
+                        ]);
+                    }
+
+                    if (
+                        (float) $payment->amount
+                        !== (float) $booking->downPaymentAmount()
+                    ) {
+                        throw ValidationException::withMessages([
+                            'status' => 'Nominal DP tidak sesuai.',
+                        ]);
+                    }
+
+                    if (!$payment->balance_due_at) {
+
+                        $payment->forceFill([
+                            'balance_due_at' => now()->addHours(72),
+                        ])->saveQuietly();
+
+                        if ($notifyUser) {
+                            $this->notifications->user(
+                                $booking->user,
+                                'Pembayaran DP Berhasil',
+                                'DP kamar '
+                                . $room->room_number
+                                . ' telah diverifikasi. Silakan lunasi sebelum '
+                                . $payment->balance_due_at
+                                    ->copy()
+                                    ->timezone('Asia/Makassar')
+                                    ->format('d/m/Y H:i')
+                                . ' WITA.',
+                                route('user.payments.index'),
+                                'warning'
+                            );
+                        }
+                    }
+
+                    return;
+                }
+
+                if ($payment->isSettlement()) {
+
+                    $dp = Payment::query()
+                        ->where('booking_id', $booking->id)
+                        ->where('installment', 1)
+                        ->where('is_dp', true)
+                        ->where('status', 'verified')
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (!$dp || !$dp->balance_due_at) {
+                        throw ValidationException::withMessages([
+                            'status' => 'DP belum diverifikasi.',
+                        ]);
+                    }
+
+                    if (
+                        !$payment->payment_date
+                        || $payment->payment_date->gte(
+                            $dp->balance_due_at
+                        )
+                    ) {
+                        throw ValidationException::withMessages([
+                            'status' => 'Bukti pelunasan melewati batas waktu.',
+                        ]);
+                    }
+
+                    $totalPaid = round(
+                        (float) $dp->amount
+                        + (float) $payment->amount,
+                        2
+                    );
+
+                    if ($totalPaid !== $booking->monthlyRent()) {
+                        throw ValidationException::withMessages([
+                            'status' => 'Jumlah pembayaran belum sesuai.',
+                        ]);
+                    }
                 }
 
                 $booking->update(['status' => 'approved']);

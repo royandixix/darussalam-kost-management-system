@@ -5,7 +5,7 @@
                 <div class="widget">
                     <h3>Darussalam Kost</h3>
                     <address>
-                        Platform pemesanan kamar kost berbasis website.
+                        Hunian khusus putri dengan layanan pemesanan kamar berbasis website.
                     </address>
 
                     <ul class="list-unstyled links">
@@ -30,6 +30,7 @@
                     <ul class="list-unstyled float-start links">
                         <li><a href="{{ route('user.maintenance.index') }}">Perbaikan</a></li>
                         <li><a href="{{ route('user.feedback.index') }}">Feedback</a></li>
+                        <li><a href="{{ route('user.rules.index') }}">Aturan Kos</a></li>
                         <li><a href="{{ route('user.profile.index') }}">Profil</a></li>
                     </ul>
                 </div>

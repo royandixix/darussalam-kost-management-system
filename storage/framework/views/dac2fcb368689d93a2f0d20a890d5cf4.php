@@ -1,13 +1,9 @@
-<?php
-    use Filament\Support\Enums\Alignment;
-?>
-
 <?php $attributes ??= new \Illuminate\View\ComponentAttributeBag;
 
 $__newAttributes = [];
 $__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames(([
     'actions' => [],
-    'alignment' => Alignment::Start,
+    'alignment' => null,
     'fullWidth' => false,
 ]));
 
@@ -26,7 +22,7 @@ unset($__newAttributes);
 
 foreach (array_filter(([
     'actions' => [],
-    'alignment' => Alignment::Start,
+    'alignment' => null,
     'fullWidth' => false,
 ]), 'is_string', ARRAY_FILTER_USE_KEY) as $__key => $__value) {
     $$__key = $$__key ?? $__value;
@@ -41,6 +37,11 @@ foreach ($attributes->all() as $__key => $__value) {
 unset($__defined_vars, $__key, $__value); ?>
 
 <?php
+    use Filament\Support\Enums\Alignment;
+    use Illuminate\Contracts\Support\Htmlable;
+
+    $alignment ??= Alignment::Start;
+
     if (is_array($actions)) {
         $actions = array_filter(
             $actions,
@@ -55,7 +56,7 @@ unset($__defined_vars, $__key, $__value); ?>
     $hasActions = false;
 
     $hasSlot = ! \Filament\Support\is_slot_empty($slot);
-    $actionsAreHtmlable = $actions instanceof \Illuminate\Contracts\Support\Htmlable;
+    $actionsAreHtmlable = $actions instanceof Htmlable;
 
     if ($hasSlot) {
         $hasActions = true;

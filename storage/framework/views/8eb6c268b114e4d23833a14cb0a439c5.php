@@ -35,24 +35,29 @@ foreach ($attributes->all() as $__key => $__value) {
 unset($__defined_vars, $__key, $__value); ?>
 
 <?php
+    use Filament\View\PanelsIconAlias;
+
     $label = __("filament-panels::layout.actions.theme_switcher.{$theme}.label");
 ?>
 
 <button
     aria-label="<?php echo e($label); ?>"
+    role="menuitemradio"
+    tabindex="-1"
     type="button"
     x-on:click="(theme = <?php echo \Illuminate\Support\Js::from($theme)->toHtml() ?>) && close()"
     x-tooltip="{
         content: <?php echo \Illuminate\Support\Js::from($label)->toHtml() ?>,
         theme: $store.theme,
     }"
+    x-bind:aria-checked="theme === <?php echo \Illuminate\Support\Js::from($theme)->toHtml() ?> ? 'true' : 'false'"
     x-bind:class="{ 'fi-active': theme === <?php echo \Illuminate\Support\Js::from($theme)->toHtml() ?> }"
     class="fi-theme-switcher-btn"
 >
     <?php echo e(\Filament\Support\generate_icon_html($icon, alias: match ($theme) {
-            'light' => \Filament\View\PanelsIconAlias::THEME_SWITCHER_LIGHT_BUTTON,
-            'dark' => \Filament\View\PanelsIconAlias::THEME_SWITCHER_DARK_BUTTON,
-            'system' => \Filament\View\PanelsIconAlias::THEME_SWITCHER_SYSTEM_BUTTON,
+            'light' => PanelsIconAlias::THEME_SWITCHER_LIGHT_BUTTON,
+            'dark' => PanelsIconAlias::THEME_SWITCHER_DARK_BUTTON,
+            'system' => PanelsIconAlias::THEME_SWITCHER_SYSTEM_BUTTON,
         })); ?>
 
 </button>

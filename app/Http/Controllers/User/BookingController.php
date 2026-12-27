@@ -49,6 +49,7 @@ class BookingController extends Controller
             'room_id' => ['required', 'integer', 'exists:rooms,id'],
             'check_in_date' => ['required', 'date', 'after_or_equal:today'],
             'duration_month' => ['required', 'integer', 'min:1', 'max:36'],
+            'payment_plan' => ['sometimes', 'required', 'in:full,dp'],
             'payment_method' => ['required', 'in:bank_transfer,qris,cod'],
             'sender_name' => ['nullable', 'string', 'max:255'],
             'sender_bank' => ['nullable', 'string', 'max:255'],
@@ -102,7 +103,13 @@ class BookingController extends Controller
                 $bookingLifecycle->assertRoomCanBeBooked($room);
 
                 $totalContractPrice = (float) $room->price * (int) $validated['duration_month'];
-                $initialPayment = (float) $room->price;
+                $paymentPlan = $validated['payment_plan'] ?? 'full';
+
+                $isDp = $paymentPlan === 'dp';
+
+                $initialPayment = $isDp
+                    ? ceil((float) $room->price / 2)
+                    : (float) $room->price;
 
                 $booking = Booking::query()->create([
                     'user_id' => Auth::id(),
@@ -116,6 +123,8 @@ class BookingController extends Controller
                 Payment::query()->create([
                     'booking_id' => $booking->id,
                     'amount' => $initialPayment,
+                    'installment' => 1,
+                    'is_dp' => $isDp,
                     'payment_method' => $validated['payment_method'],
                     'sender_name' => in_array($validated['payment_method'], ['bank_transfer', 'qris'], true)
                         ? ($validated['sender_name'] ?? null)

@@ -43,6 +43,10 @@
                             <a href="{{ route('user.feedback.index') }}">Feedback</a>
                         </li>
 
+                        <li class="{{ request()->routeIs('user.rules.*') ? 'active' : '' }}">
+                            <a href="{{ route('user.rules.index') }}">Aturan Kos</a>
+                        </li>
+
                         <li class="{{ request()->routeIs('user.notifications.*') ? 'active' : '' }}">
                             <a href="{{ route('user.notifications.index') }}">
                                 Notifikasi

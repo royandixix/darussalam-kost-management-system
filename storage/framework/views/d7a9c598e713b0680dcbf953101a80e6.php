@@ -1,9 +1,3 @@
-<?php
-    use Filament\Support\Enums\IconSize;
-    use Filament\Support\View\Components\DropdownComponent\HeaderComponent;
-    use Illuminate\View\ComponentAttributeBag;
-?>
-
 <?php $attributes ??= new \Illuminate\View\ComponentAttributeBag;
 
 $__newAttributes = [];
@@ -45,6 +39,9 @@ foreach ($attributes->all() as $__key => $__value) {
 unset($__defined_vars, $__key, $__value); ?>
 
 <?php
+    use Filament\Support\Enums\IconSize;
+    use Filament\Support\View\Components\DropdownComponent\HeaderComponent;
+
     if (! ($iconSize instanceof IconSize)) {
         $iconSize = filled($iconSize) ? (IconSize::tryFrom($iconSize) ?? $iconSize) : null;
     }

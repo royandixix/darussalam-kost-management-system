@@ -1,5 +1,13 @@
+<?php
+    use Illuminate\Support\Facades\Vite;
+?>
+
 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(isset($data)): ?>
-    <script>
+    <?php
+        $nonce = Vite::cspNonce();
+    ?>
+
+    <script <?php if(filled($nonce)): ?> nonce="<?php echo e($nonce); ?>" <?php endif; ?>>
         window.filamentData = <?php echo \Illuminate\Support\Js::from($data)->toHtml() ?>
     </script>
 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>

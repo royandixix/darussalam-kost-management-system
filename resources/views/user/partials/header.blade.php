@@ -7,7 +7,7 @@
                 </h1>
 
                 <p class="text-white-50" data-aos="fade-up" data-aos-delay="100">
-                    @yield('page_subtitle', 'Platform pemesanan kamar kost berbasis website')
+                    @yield('page_subtitle', 'Platform pemesanan kamar kost khusus putri')
                 </p>
             </div>
         </div>

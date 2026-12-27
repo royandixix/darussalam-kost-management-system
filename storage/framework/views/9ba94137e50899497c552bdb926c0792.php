@@ -8,6 +8,7 @@ $__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames(([
     'icon' => null,
     'iconAlias' => null,
     'label' => null,
+    'loadingTargets' => [],
 ]));
 
 foreach ($attributes->all() as $__key => $__value) {
@@ -30,6 +31,7 @@ foreach (array_filter(([
     'icon' => null,
     'iconAlias' => null,
     'label' => null,
+    'loadingTargets' => [],
 ]), 'is_string', ARRAY_FILTER_USE_KEY) as $__key => $__value) {
     $$__key = $$__key ?? $__value;
 }
@@ -42,8 +44,16 @@ foreach ($attributes->all() as $__key => $__value) {
 
 unset($__defined_vars, $__key, $__value); ?>
 
+<?php
+    use Filament\Support\View\ComponentAttributeBag;
+    use Illuminate\Support\Number;
+
+    $wireClickAction = $attributes->whereStartsWith('wire:click')->first();
+    $hasLoadingState = filled($wireClickAction) && (! $disabled);
+?>
+
 <li
-    <?php echo e($attributes->class([
+    <?php echo e($attributes->whereDoesntStartWith('wire:click')->class([
             'fi-pagination-item',
             'fi-disabled' => $disabled,
             'fi-active' => $active,
@@ -51,13 +61,29 @@ unset($__defined_vars, $__key, $__value); ?>
 
 >
     <button
-        aria-label="<?php echo e($ariaLabel); ?>"
+        <?php if(filled($ariaLabel)): ?>
+            aria-label="<?php echo e($ariaLabel); ?>"
+        <?php endif; ?>
+        <?php if($active): ?>
+            aria-current="page"
+        <?php endif; ?>
+        <?php if($disabled): ?>
+            aria-hidden="true"
+        <?php endif; ?>
         <?php if($disabled): echo 'disabled'; endif; ?>
+        data-prevent-disabled-clicks
         type="button"
-        class="fi-pagination-item-btn"
+        <?php echo e($attributes->whereStartsWith('wire:click')
+                ->merge([
+                    'wire:loading.attr' => $hasLoadingState ? 'aria-disabled' : null,
+                    'wire:loading.class' => $hasLoadingState ? 'fi-disabled' : null,
+                    'wire:target' => $hasLoadingState ? (implode(',', $loadingTargets) ?: $wireClickAction) : null,
+                ], escape: false)
+                ->class(['fi-pagination-item-btn'])); ?>
+
     >
-        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(filled($icon)): ?>
-            <?php echo e(\Filament\Support\generate_icon_html($icon, $iconAlias, attributes: (new \Illuminate\View\ComponentAttributeBag)->class([
+        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($icon || $iconAlias): ?>
+            <?php echo e(\Filament\Support\generate_icon_html($icon, $iconAlias, attributes: (new ComponentAttributeBag)->merge(['aria-hidden' => 'true'], escape: false)->class([
                     'fi-pagination-item-icon',
                 ]))); ?>
 
@@ -65,7 +91,7 @@ unset($__defined_vars, $__key, $__value); ?>
 
         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(filled($label)): ?>
             <span class="fi-pagination-item-label">
-                <?php echo e(is_numeric($label) ? \Illuminate\Support\Number::format($label) : ($label ?? '...')); ?>
+                <?php echo e(is_numeric($label) ? Number::format($label) : ($label ?? '...')); ?>
 
             </span>
         <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>

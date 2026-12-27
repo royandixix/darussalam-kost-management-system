@@ -4,7 +4,7 @@
         ob_start();
     ?>
         <script>
-            setUpUnsavedActionChangesAlert({
+            setUpFilamentUnsavedActionChangesAlert({
                 resolveLivewireComponentUsing: () => window.Livewire.find('<?php echo e($_instance->getId()); ?>'),
                 $wire,
             })

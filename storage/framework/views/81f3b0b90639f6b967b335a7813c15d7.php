@@ -1,11 +1,14 @@
 <?php
+    use Illuminate\Contracts\Support\Htmlable;
+    use Illuminate\Support\Arr;
+
     $brandName = filament()->getBrandName();
     $brandLogo = filament()->getBrandLogo();
     $brandLogoHeight = filament()->getBrandLogoHeight() ?? '1.5rem';
     $darkModeBrandLogo = filament()->getDarkModeBrandLogo();
     $hasDarkModeBrandLogo = filled($darkModeBrandLogo);
 
-    $getLogoClasses = fn (bool $isDarkMode): string => \Illuminate\Support\Arr::toCssClasses([
+    $getLogoClasses = fn (bool $isDarkMode): string => Arr::toCssClasses([
         'fi-logo',
         'fi-logo-light' => $hasDarkModeBrandLogo && (! $isDarkMode),
         'fi-logo-dark' => $isDarkMode,
@@ -20,7 +23,7 @@
                     extract($args, EXTR_SKIP);
                     ob_start(); ?>
         
-    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($logo instanceof \Illuminate\Contracts\Support\Htmlable): ?>
+    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($logo instanceof Htmlable): ?>
         <div
             <?php echo e($attributes
                     ->class([$getLogoClasses($isDarkMode)])

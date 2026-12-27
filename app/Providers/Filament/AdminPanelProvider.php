@@ -31,13 +31,14 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
+            ->authGuard('admin')
             ->login()
             ->passwordReset()
             ->emailVerification()
             ->profile()
             ->databaseNotifications()
             ->databaseNotificationsPolling('5s')
-            ->brandName(fn () => Auth::check() ? 'Admin Kost Darussalam' : 'Kost Darussalam')
+            ->brandName(fn () => Auth::guard('admin')->check() ? 'Admin Kost Darussalam' : 'Kost Darussalam')
             ->favicon(asset('images/favicon.png'))
             ->colors([
                 'primary' => Color::Amber,
@@ -84,6 +85,7 @@ class AdminPanelProvider extends PanelProvider
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
                 StartSession::class,
+                \App\Http\Middleware\SelectPanelGuard::class,
                 AuthenticateSession::class,
                 ShareErrorsFromSession::class,
                 PreventRequestsDuringMaintenance::class,

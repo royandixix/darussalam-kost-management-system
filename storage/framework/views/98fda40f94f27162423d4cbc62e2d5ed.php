@@ -33,20 +33,27 @@ foreach ($attributes->all() as $__key => $__value) {
 unset($__defined_vars, $__key, $__value); ?>
 
 <?php
+    use Filament\Livewire\Notifications;
+    use Filament\Support\Facades\FilamentView;
+    use Filament\View\PanelsRenderHook;
+    use Illuminate\Support\Facades\Vite;
+
     $renderHookScopes = $livewire?->getRenderHookScopes();
+
+    $cspNonce = Vite::cspNonce();
 ?>
 
 <!DOCTYPE html>
 <html
     lang="<?php echo e(str_replace('_', '-', app()->getLocale())); ?>"
     dir="<?php echo e(__('filament-panels::layout.direction') ?? 'ltr'); ?>"
-    class="<?php echo \Illuminate\Support\Arr::toCssClasses([
+    class="<?php echo e(\Illuminate\Support\Arr::toCssClasses([
         'fi',
-        'dark' => filament()->hasDarkMode() && filament()->hasDarkModeForced(),
-    ]); ?>"
+        'dark' => filament()->hasDarkMode() && filament()->isDarkModeForced(),
+    ]), false); ?>"
 >
     <head>
-        <?php echo e(\Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::HEAD_START, scopes: $renderHookScopes)); ?>
+        <?php echo e(FilamentView::renderHook(PanelsRenderHook::HEAD_START, scopes: $renderHookScopes)); ?>
 
 
         <meta charset="utf-8" />
@@ -71,7 +78,7 @@ unset($__defined_vars, $__key, $__value); ?>
 
         </title>
 
-        <?php echo e(\Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::STYLES_BEFORE, scopes: $renderHookScopes)); ?>
+        <?php echo e(FilamentView::renderHook(PanelsRenderHook::STYLES_BEFORE, scopes: $renderHookScopes)); ?>
 
 
         <style>
@@ -118,10 +125,10 @@ unset($__defined_vars, $__key, $__value); ?>
         <style>
             :root {
                 --font-family: '<?php echo filament()->getFontFamily(); ?>';
-                --mono-font-family: '<?php echo filament()->getMonoFontFamily(); ?>';
-                --serif-font-family: '<?php echo filament()->getSerifFontFamily(); ?>';
+                --font-family-mono: '<?php echo filament()->getMonoFontFamily(); ?>';
+                --font-family-serif: '<?php echo filament()->getSerifFontFamily(); ?>';
                 --sidebar-width: <?php echo e(filament()->getSidebarWidth()); ?>;
-                --collapsed-sidebar-width: <?php echo e(filament()->getCollapsedSidebarWidth()); ?>;
+                --sidebar-collapsed-width: <?php echo e(filament()->getCollapsedSidebarWidth()); ?>;
                 --default-theme-mode: <?php echo e(filament()->getDefaultThemeMode()->value); ?>;
             }
 
@@ -132,21 +139,22 @@ unset($__defined_vars, $__key, $__value); ?>
 
         <?php echo $__env->yieldPushContent('styles'); ?>
 
-        <?php echo e(\Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::STYLES_AFTER, scopes: $renderHookScopes)); ?>
+        <?php echo e(FilamentView::renderHook(PanelsRenderHook::STYLES_AFTER, scopes: $renderHookScopes)); ?>
 
 
         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(! filament()->hasDarkMode()): ?>
-            <script>
-                localStorage.setItem('theme', 'light')
+            <script <?php if(filled($cspNonce)): ?> nonce="<?php echo e($cspNonce); ?>" <?php endif; ?>>
+                localStorage.setItem('filament:theme:mode', 'light')
             </script>
-        <?php elseif(filament()->hasDarkModeForced()): ?>
-            <script>
-                localStorage.setItem('theme', 'dark')
+        <?php elseif(filament()->isDarkModeForced()): ?>
+            <script <?php if(filled($cspNonce)): ?> nonce="<?php echo e($cspNonce); ?>" <?php endif; ?>>
+                localStorage.setItem('filament:theme:mode', 'dark')
             </script>
         <?php else: ?>
-            <script>
+            <script <?php if(filled($cspNonce)): ?> nonce="<?php echo e($cspNonce); ?>" <?php endif; ?>>
                 const loadDarkMode = () => {
-                    window.theme = localStorage.getItem('theme') ?? <?php echo \Illuminate\Support\Js::from(filament()->getDefaultThemeMode()->value)->toHtml() ?>
+                    window.theme =
+                        localStorage.getItem('filament:theme:mode') ?? <?php echo \Illuminate\Support\Js::from(filament()->getDefaultThemeMode()->value)->toHtml() ?>
 
                     if (
                         window.theme === 'dark' ||
@@ -164,7 +172,7 @@ unset($__defined_vars, $__key, $__value); ?>
             </script>
         <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
-        <?php echo e(\Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::HEAD_END, scopes: $renderHookScopes)); ?>
+        <?php echo e(FilamentView::renderHook(PanelsRenderHook::HEAD_END, scopes: $renderHookScopes)); ?>
 
     </head>
 
@@ -177,7 +185,7 @@ unset($__defined_vars, $__key, $__value); ?>
                 ])); ?>
 
     >
-        <?php echo e(\Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::BODY_START, scopes: $renderHookScopes)); ?>
+        <?php echo e(FilamentView::renderHook(PanelsRenderHook::BODY_START, scopes: $renderHookScopes)); ?>
 
 
         <?php echo e($slot); ?>
@@ -187,7 +195,7 @@ unset($__defined_vars, $__key, $__value); ?>
 $__split = function ($name, $params = []) {
     return [$name, $params];
 };
-[$__name, $__params] = $__split(Filament\Livewire\Notifications::class);
+[$__name, $__params] = $__split(Notifications::class);
 
 $__keyOuter = $__key ?? null;
 
@@ -210,31 +218,34 @@ unset($__componentSlots);
 unset($__split);
 ?>
 
-        <?php echo e(\Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::SCRIPTS_BEFORE, scopes: $renderHookScopes)); ?>
+        <?php echo e(FilamentView::renderHook(PanelsRenderHook::SCRIPTS_BEFORE, scopes: $renderHookScopes)); ?>
 
 
         <?php echo \Filament\Support\Facades\FilamentAsset::renderScripts(withCore: true) ?>
 
         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(filament()->hasBroadcasting() && config('filament.broadcasting.echo')): ?>
-            <script data-navigate-once>
+            <script
+                data-navigate-once
+                <?php if(filled($cspNonce)): ?> nonce="<?php echo e($cspNonce); ?>" <?php endif; ?>
+            >
                 window.Echo = new window.EchoFactory(<?php echo \Illuminate\Support\Js::from(config('filament.broadcasting.echo'))->toHtml() ?>)
 
                 window.dispatchEvent(new CustomEvent('EchoLoaded'))
             </script>
         <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
-        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(filament()->hasDarkMode() && (! filament()->hasDarkModeForced())): ?>
-            <script>
+        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(filament()->hasDarkMode() && (! filament()->isDarkModeForced())): ?>
+            <script <?php if(filled($cspNonce)): ?> nonce="<?php echo e($cspNonce); ?>" <?php endif; ?>>
                 loadDarkMode()
             </script>
         <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
         <?php echo $__env->yieldPushContent('scripts'); ?>
 
-        <?php echo e(\Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::SCRIPTS_AFTER, scopes: $renderHookScopes)); ?>
+        <?php echo e(FilamentView::renderHook(PanelsRenderHook::SCRIPTS_AFTER, scopes: $renderHookScopes)); ?>
 
 
-        <?php echo e(\Filament\Support\Facades\FilamentView::renderHook(\Filament\View\PanelsRenderHook::BODY_END, scopes: $renderHookScopes)); ?>
+        <?php echo e(FilamentView::renderHook(PanelsRenderHook::BODY_END, scopes: $renderHookScopes)); ?>
 
     </body>
 </html>

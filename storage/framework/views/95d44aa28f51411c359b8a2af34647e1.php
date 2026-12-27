@@ -3,14 +3,18 @@
     use Filament\Support\Enums\VerticalAlignment;
 ?>
 
-<div>
+<div
+    x-data="notificationsComponent()"
+    data-filament-notifications="<?php echo e($hasPulledNotificationsOnMount ? 'mounted' : 'pending'); ?>"
+>
     <div
-        class="<?php echo \Illuminate\Support\Arr::toCssClasses([
+        class="<?php echo e(\Illuminate\Support\Arr::toCssClasses([
             'fi-no',
             'fi-align-' . static::$alignment->value,
             'fi-vertical-align-' . static::$verticalAlignment->value,
-        ]); ?>"
+        ]), false); ?>"
         role="status"
+        aria-atomic="false"
     >
         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $notifications; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $notification): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
             <?php echo e($notification); ?>
@@ -24,23 +28,13 @@
         ob_start();
     ?>
             <script>
-                window.addEventListener('EchoLoaded', () => {
-                    window.Echo.private(<?php echo \Illuminate\Support\Js::from($broadcastChannel)->toHtml() ?>).notification(
-                        (notification) => {
-                            setTimeout(
-                                () =>
-                                    $wire.handleBroadcastNotification(
-                                        notification,
-                                    ),
-                                500,
-                            )
-                        },
-                    )
+                setUpFilamentBroadcastNotifications({
+                    $wire,
+                    broadcastChannel: <?php echo \Illuminate\Support\Js::from($broadcastChannel)->toHtml() ?>,
+                    event: '.Illuminate\\Notifications\\Events\\BroadcastNotificationCreated',
+                    onNotifications: (notifications) =>
+                        $wire.handleBroadcastNotifications(notifications),
                 })
-
-                if (window.Echo) {
-                    window.dispatchEvent(new CustomEvent('EchoLoaded'))
-                }
             </script>
             <?php
         $__output = ob_get_clean();

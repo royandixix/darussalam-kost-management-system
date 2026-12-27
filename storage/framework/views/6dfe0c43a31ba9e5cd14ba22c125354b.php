@@ -1,24 +1,38 @@
 <?php
+    use Filament\Notifications\View\NotificationsIconAlias;
     use Filament\Support\Enums\Alignment;
+    use Filament\Support\Icons\Heroicon;
+    use Filament\Support\View\ComponentAttributeBag as FilamentComponentAttributeBag;
     use Filament\Support\View\Components\BadgeComponent;
-    use Illuminate\View\ComponentAttributeBag;
+    use Illuminate\Contracts\Pagination\Paginator;
 
-    $notifications = $this->getNotifications();
+    $notifications = $this->isOpen ? $this->getNotifications() : null;
     $unreadNotificationsCount = $this->getUnreadNotificationsCount();
-    $hasNotifications = $notifications->count();
-    $isPaginated = $notifications instanceof \Illuminate\Contracts\Pagination\Paginator && $notifications->hasPages();
+    $hasNotifications = $notifications?->count() ?? $this->getNotificationsQuery()->exists();
+    $isPaginated = $notifications instanceof Paginator && $notifications->hasPages();
     $pollingInterval = $this->getPollingInterval();
 ?>
 
-<div class="fi-no-database">
+<div
+    x-data
+    x-on:x-modal-opened.window="if ($event.detail.id === 'database-notifications' && ! $wire.isOpen) $wire.set('isOpen', true)"
+    x-on:modal-closed.window="if ($event.detail.id === 'database-notifications') $wire.set('isOpen', false, false)"
+    class="fi-no-database"
+>
+    
     <?php if (isset($component)) { $__componentOriginal0942a211c37469064369f887ae8d1cef = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal0942a211c37469064369f887ae8d1cef = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'filament::components.modal.index','data' => ['alignment' => $hasNotifications ? null : Alignment::Center,'closeButton' => true,'description' => $hasNotifications ? null : __('filament-notifications::database.modal.empty.description'),'heading' => $hasNotifications ? null : __('filament-notifications::database.modal.empty.heading'),'icon' => $hasNotifications ? null : \Filament\Support\Icons\Heroicon::OutlinedBellSlash,'iconAlias' => 
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'filament::components.modal.index','data' => ['alignment' => $hasNotifications ? null : Alignment::Center,'ariaLabelledby' => 'database-notifications.heading','closeButton' => true,'description' => $hasNotifications ? null : __('filament-notifications::database.modal.empty.description'),'extraModalWindowAttributeBag' => 
+            new FilamentComponentAttributeBag([
+                'autofocus' => true,
+                'tabindex' => '-1',
+            ])
+        ,'heading' => $hasNotifications ? null : __('filament-notifications::database.modal.empty.heading'),'icon' => $hasNotifications ? null : Heroicon::OutlinedBellSlash,'iconAlias' => 
             $hasNotifications
             ? null
-            : \Filament\Notifications\View\NotificationsIconAlias::DATABASE_MODAL_EMPTY_STATE
+            : NotificationsIconAlias::DATABASE_MODAL_EMPTY_STATE
         ,'iconColor' => $hasNotifications ? null : 'gray','id' => 'database-notifications','slideOver' => true,'stickyHeader' => $hasNotifications,'teleport' => 'body','width' => 'md','class' => 'fi-no-database','attributes' => 
-            new \Illuminate\View\ComponentAttributeBag([
+            new FilamentComponentAttributeBag([
                 'wire:poll.' . $pollingInterval => $pollingInterval ? '' : false,
             ])
         ]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
@@ -28,12 +42,17 @@
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['alignment' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($hasNotifications ? null : Alignment::Center),'close-button' => true,'description' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($hasNotifications ? null : __('filament-notifications::database.modal.empty.description')),'heading' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($hasNotifications ? null : __('filament-notifications::database.modal.empty.heading')),'icon' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($hasNotifications ? null : \Filament\Support\Icons\Heroicon::OutlinedBellSlash),'icon-alias' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(
+<?php $component->withAttributes(['alignment' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($hasNotifications ? null : Alignment::Center),'aria-labelledby' => 'database-notifications.heading','close-button' => true,'description' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($hasNotifications ? null : __('filament-notifications::database.modal.empty.description')),'extra-modal-window-attribute-bag' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(
+            new FilamentComponentAttributeBag([
+                'autofocus' => true,
+                'tabindex' => '-1',
+            ])
+        ),'heading' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($hasNotifications ? null : __('filament-notifications::database.modal.empty.heading')),'icon' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($hasNotifications ? null : Heroicon::OutlinedBellSlash),'icon-alias' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(
             $hasNotifications
             ? null
-            : \Filament\Notifications\View\NotificationsIconAlias::DATABASE_MODAL_EMPTY_STATE
+            : NotificationsIconAlias::DATABASE_MODAL_EMPTY_STATE
         ),'icon-color' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($hasNotifications ? null : 'gray'),'id' => 'database-notifications','slide-over' => true,'sticky-header' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($hasNotifications),'teleport' => 'body','width' => 'md','class' => 'fi-no-database','attributes' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(
-            new \Illuminate\View\ComponentAttributeBag([
+            new FilamentComponentAttributeBag([
                 'wire:poll.' . $pollingInterval => $pollingInterval ? '' : false,
             ])
         )]); ?>
@@ -49,13 +68,16 @@
         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasNotifications): ?>
              <?php $__env->slot('header', null, []); ?> 
                 <div>
-                    <h2 class="fi-modal-heading">
+                    <h2
+                        id="database-notifications.heading"
+                        class="fi-modal-heading"
+                    >
                         <?php echo e(__('filament-notifications::database.modal.heading')); ?>
 
 
                         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($unreadNotificationsCount): ?>
                             <span
-                                <?php echo e((new ComponentAttributeBag)->color(BadgeComponent::class, 'primary')->class([
+                                <?php echo e((new FilamentComponentAttributeBag)->color(BadgeComponent::class, 'primary')->class([
                                         'fi-badge fi-size-xs',
                                     ])); ?>
 
@@ -80,17 +102,48 @@
                 </div>
              <?php $__env->endSlot(); ?>
 
-            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $notifications; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $notification): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($notifications): ?>
                 <div
-                    class="<?php echo \Illuminate\Support\Arr::toCssClasses([
-                        'fi-no-notification-read-ctn' => ! $notification->unread(),
-                        'fi-no-notification-unread-ctn' => $notification->unread(),
-                    ]); ?>"
+                    aria-label="<?php echo e(__('filament-notifications::database.modal.heading')); ?>"
+                    role="list"
+                    class="fi-no-notifications"
                 >
-                    <?php echo e($this->getNotification($notification)->inline()); ?>
+                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::openLoop(); ?><?php endif; ?><?php $__currentLoopData = $notifications; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $notification): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::startLoopIteration(); ?><?php endif; ?>
+                        <div
+                            role="listitem"
+                            <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::$currentLoop['key'] = ''.e($notification->getKey()).'.database-notifications.ctn'; ?>wire:key="<?php echo e($notification->getKey()); ?>.database-notifications.ctn"
+                            class="<?php echo e(\Illuminate\Support\Arr::toCssClasses([
+                                'fi-no-notification-read-ctn' => ! $notification->unread(),
+                                'fi-no-notification-unread-ctn' => $notification->unread(),
+                            ]), false); ?>"
+                        >
+                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($notification->unread()): ?>
+                                <span class="fi-sr-only">
+                                    <?php echo e(__('filament-notifications::database.modal.unread_label')); ?>
 
+                                </span>
+                            <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
+                            <?php echo e($this->getNotification($notification)->inline()); ?>
+
+                        </div>
+                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
                 </div>
-            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::endLoop(); ?><?php endif; ?><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::closeLoop(); ?><?php endif; ?>
+            <?php else: ?>
+                <div
+                    role="status"
+                    aria-busy="true"
+                    class="fi-no-notifications-loading-ctn"
+                >
+                    <?php echo e(\Filament\Support\generate_loading_indicator_html()); ?>
+
+
+                    <span class="fi-sr-only">
+                        <?php echo e(__('filament::loading.label')); ?>
+
+                    </span>
+                </div>
+            <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($broadcastChannel = $this->getBroadcastChannel()): ?>
                     <?php
@@ -98,21 +151,12 @@
         ob_start();
     ?>
                     <script>
-                        window.addEventListener('EchoLoaded', () => {
-                            window.Echo.private(<?php echo \Illuminate\Support\Js::from($broadcastChannel)->toHtml() ?>).listen(
-                                '.database-notifications.sent',
-                                () => {
-                                    setTimeout(
-                                        () => $wire.call('$refresh'),
-                                        500,
-                                    )
-                                },
-                            )
+                        setUpFilamentBroadcastNotifications({
+                            $wire,
+                            broadcastChannel: <?php echo \Illuminate\Support\Js::from($broadcastChannel)->toHtml() ?>,
+                            event: '.database-notifications.sent',
+                            onNotifications: () => $wire.call('$refresh'),
                         })
-
-                        if (window.Echo) {
-                            window.dispatchEvent(new CustomEvent('EchoLoaded'))
-                        }
                     </script>
                     <?php
         $__output = ob_get_clean();

@@ -1,11 +1,3 @@
-<?php
-    use Filament\Support\Enums\Alignment;
-    use Filament\Support\Enums\IconSize;
-    use Filament\Support\View\Components\SectionComponent\IconComponent;
-
-    use function Filament\Support\is_slot_empty;
-?>
-
 <?php $attributes ??= new \Illuminate\View\ComponentAttributeBag;
 
 $__newAttributes = [];
@@ -77,6 +69,15 @@ foreach ($attributes->all() as $__key => $__value) {
 unset($__defined_vars, $__key, $__value); ?>
 
 <?php
+    use Filament\Support\Enums\IconSize;
+    use Filament\Support\Icons\Heroicon;
+    use Filament\Support\View\ComponentAttributeBag;
+    use Filament\Support\View\Components\SectionComponent\IconComponent;
+    use Filament\Support\View\SupportIconAlias;
+    use Illuminate\Support\Js;
+
+    use function Filament\Support\is_slot_empty;
+
     if (filled($iconSize) && (! $iconSize instanceof IconSize)) {
         $iconSize = IconSize::tryFrom($iconSize) ?? $iconSize;
     }
@@ -85,19 +86,21 @@ unset($__defined_vars, $__key, $__value); ?>
     $hasHeading = filled($heading);
     $hasIcon = filled($icon);
     $hasHeader = $hasIcon || $hasHeading || $hasDescription || $collapsible || (! is_slot_empty($afterHeader));
+    $hasContentContainer = (! is_slot_empty($slot)) || (! is_slot_empty($footer));
 ?>
 
 <section
     
     x-data="{
-        isCollapsed: <?php if($persistCollapsed): ?> $persist(<?php echo \Illuminate\Support\Js::from($collapsed)->toHtml() ?>).as(`section-${<?php echo \Illuminate\Support\Js::from($collapseId)->toHtml() ?> ?? $el.id}-isCollapsed`) <?php else: ?> <?php echo \Illuminate\Support\Js::from($collapsed)->toHtml() ?> <?php endif; ?>,
+        isCollapsed: <?php if($persistCollapsed): ?> $persist(<?php echo \Illuminate\Support\Js::from($collapsed)->toHtml() ?>).as(`filament:section:collapsed:${<?php echo \Illuminate\Support\Js::from($collapseId)->toHtml() ?> ?? $el.id}`) <?php else: ?> <?php echo \Illuminate\Support\Js::from($collapsed)->toHtml() ?> <?php endif; ?>,
     }"
     <?php if($collapsible): ?>
-        x-on:collapse-section.window="if ($event.detail.id == <?php echo \Illuminate\Support\Js::from($collapseId)->toHtml() ?> ?? $el.id) isCollapsed = true"
+        x-id="['fi-section-content']"
+        x-on:collapse-section.window="if ($event.detail.id == (<?php echo \Illuminate\Support\Js::from($collapseId)->toHtml() ?> ?? $el.id)) isCollapsed = true"
         x-on:expand="isCollapsed = false"
-        x-on:expand-section.window="if ($event.detail.id == <?php echo \Illuminate\Support\Js::from($collapseId)->toHtml() ?> ?? $el.id) isCollapsed = false"
-        x-on:open-section.window="if ($event.detail.id == <?php echo \Illuminate\Support\Js::from($collapseId)->toHtml() ?> ?? $el.id) isCollapsed = false"
-        x-on:toggle-section.window="if ($event.detail.id == <?php echo \Illuminate\Support\Js::from($collapseId)->toHtml() ?> ?? $el.id) isCollapsed = ! isCollapsed"
+        x-on:expand-section.window="if ($event.detail.id == (<?php echo \Illuminate\Support\Js::from($collapseId)->toHtml() ?> ?? $el.id)) isCollapsed = false"
+        x-on:open-section.window="if ($event.detail.id == (<?php echo \Illuminate\Support\Js::from($collapseId)->toHtml() ?> ?? $el.id)) isCollapsed = false"
+        x-on:toggle-section.window="if ($event.detail.id == (<?php echo \Illuminate\Support\Js::from($collapseId)->toHtml() ?> ?? $el.id)) isCollapsed = ! isCollapsed"
         x-bind:class="isCollapsed && 'fi-collapsed'"
     <?php endif; ?>
     <?php echo e($attributes->class([
@@ -120,46 +123,59 @@ unset($__defined_vars, $__key, $__value); ?>
             <?php endif; ?>
             class="fi-section-header"
         >
-            <?php echo e(\Filament\Support\generate_icon_html($icon, attributes: (new \Illuminate\View\ComponentAttributeBag)
+            <?php echo e(\Filament\Support\generate_icon_html($icon, attributes: (new ComponentAttributeBag)
                     ->color(IconComponent::class, $iconColor), size: $iconSize ?? IconSize::Large)); ?>
 
 
-            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasHeading || $hasDescription): ?>
-                <div class="fi-section-header-text-ctn">
-                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasHeading): ?>
-                        <<?php echo e($headingTag); ?> class="fi-section-header-heading">
-                            <?php echo e($heading); ?>
+            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasHeading || $hasDescription || (! is_slot_empty($afterHeader))): ?>
+                <div
+                    class="<?php echo e(\Illuminate\Support\Arr::toCssClasses([
+                        'fi-section-header-content',
+                        'fi-section-header-content-has-heading' => $hasHeading || $hasDescription,
+                    ]), false); ?>"
+                >
+                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasHeading || $hasDescription): ?>
+                        <div class="fi-section-header-text-ctn">
+                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasHeading): ?>
+                                <<?php echo e($headingTag); ?>
 
-                        </<?php echo e($headingTag); ?>>
+                                    class="fi-section-header-heading"
+                                >
+                                    <?php echo e($heading); ?>
+
+                                </<?php echo e($headingTag); ?>>
+                            <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+
+                            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasDescription): ?>
+                                <p class="fi-section-header-description">
+                                    <?php echo e($description); ?>
+
+                                </p>
+                            <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
+                        </div>
                     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
-                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasDescription): ?>
-                        <p class="fi-section-header-description">
-                            <?php echo e($description); ?>
+                    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(! is_slot_empty($afterHeader)): ?>
+                        <div class="fi-section-header-after-ctn">
+                            <?php echo e($afterHeader); ?>
 
-                        </p>
+                        </div>
                     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
-                </div>
-            <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
-
-            <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(! is_slot_empty($afterHeader)): ?>
-                <div class="fi-section-header-after-ctn">
-                    <?php echo e($afterHeader); ?>
-
                 </div>
             <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
             <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($collapsible): ?>
+                
                 <?php if (isset($component)) { $__componentOriginalf0029cce6d19fd6d472097ff06a800a1 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf0029cce6d19fd6d472097ff06a800a1 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'filament::components.icon-button','data' => ['color' => 'gray','icon' => \Filament\Support\Icons\Heroicon::ChevronUp,'iconAlias' => \Filament\Support\View\SupportIconAlias::SECTION_COLLAPSE_BUTTON,'xOn:click.stop' => 'isCollapsed = ! isCollapsed','class' => 'fi-section-collapse-btn']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'filament::components.icon-button','data' => ['color' => 'gray','icon' => Heroicon::ChevronUp,'iconAlias' => SupportIconAlias::SECTION_COLLAPSE_BUTTON,'label' => __($collapsed ? 'filament::components/section.actions.expand.label' : 'filament::components/section.actions.collapse.label'),'xBind:ariaLabel' => 'isCollapsed ? ' . Js::from(__('filament::components/section.actions.expand.label')) . ' : ' . Js::from(__('filament::components/section.actions.collapse.label')),'ariaExpanded' => ''.e($collapsed ? 'false' : 'true').'','xBind:ariaExpanded' => '(! isCollapsed).toString()','xBind:ariaControls' => $hasContentContainer ? '$id(\'fi-section-content\')' : null,'xOn:click.stop' => 'isCollapsed = ! isCollapsed','class' => 'fi-section-collapse-btn']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('filament::icon-button'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag): ?>
 <?php $attributes = $attributes->except(\Illuminate\View\AnonymousComponent::ignoredParameterNames()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['color' => 'gray','icon' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(\Filament\Support\Icons\Heroicon::ChevronUp),'icon-alias' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(\Filament\Support\View\SupportIconAlias::SECTION_COLLAPSE_BUTTON),'x-on:click.stop' => 'isCollapsed = ! isCollapsed','class' => 'fi-section-collapse-btn']); ?>
+<?php $component->withAttributes(['color' => 'gray','icon' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(Heroicon::ChevronUp),'icon-alias' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(SupportIconAlias::SECTION_COLLAPSE_BUTTON),'label' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(__($collapsed ? 'filament::components/section.actions.expand.label' : 'filament::components/section.actions.collapse.label')),'x-bind:aria-label' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute('isCollapsed ? ' . Js::from(__('filament::components/section.actions.expand.label')) . ' : ' . Js::from(__('filament::components/section.actions.collapse.label'))),'aria-expanded' => ''.e($collapsed ? 'false' : 'true').'','x-bind:aria-expanded' => '(! isCollapsed).toString()','x-bind:aria-controls' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($hasContentContainer ? '$id(\'fi-section-content\')' : null),'x-on:click.stop' => 'isCollapsed = ! isCollapsed','class' => 'fi-section-collapse-btn']); ?>
 <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::processComponentKey($component); ?>
 
 <?php echo $__env->renderComponent(); ?>
@@ -176,10 +192,10 @@ unset($__defined_vars, $__key, $__value); ?>
         </header>
     <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
-    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if((! is_slot_empty($slot)) || (! is_slot_empty($footer))): ?>
+    <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($hasContentContainer): ?>
         <div
             <?php if($collapsible): ?>
-                x-bind:aria-expanded="(! isCollapsed).toString()"
+                x-bind:id="$id('fi-section-content')"
                 <?php if($collapsed || $persistCollapsed): ?>
                     x-cloak
                 <?php endif; ?>

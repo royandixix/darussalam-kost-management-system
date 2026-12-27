@@ -32,9 +32,10 @@ class AuthController extends Controller
         ]);
 
         $credentials = $request->only('email', 'password');
+        $credentials['role'] = 'penghuni';
         $remember = $request->boolean('remember');
 
-        if (!Auth::attempt($credentials, $remember)) {
+        if (!Auth::guard('web')->attempt($credentials, $remember)) {
             return back()
                 ->withInput()
                 ->withErrors([
@@ -44,18 +45,6 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        if (Auth::user()->role !== 'penghuni') {
-            Auth::logout();
-
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'login' => 'Akun ini tidak memiliki akses sebagai penghuni.',
-                ]);
-        }
 
         return redirect()
             ->route('user.dashboard')
@@ -109,10 +98,9 @@ class AuthController extends Controller
 
     public function logout(Request $request)
     {
-        Auth::logout();
+        Auth::guard('web')->logout();
 
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        $request->session()->regenerate(true);
 
         return redirect()
             ->route('login')

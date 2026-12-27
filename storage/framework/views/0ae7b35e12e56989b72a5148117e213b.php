@@ -1,0 +1,1 @@
+<?php /**PATH /Users/mac/Downloads/darussalam-kost-1/resources/views/user/layouts/auth.blade.php ENDPATH**/ ?>

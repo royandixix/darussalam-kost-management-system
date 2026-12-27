@@ -6,6 +6,7 @@ $__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames(([
     'availableWidth' => null,
     'flip' => true,
     'maxHeight' => null,
+    'menu' => true,
     'offset' => 8,
     'placement' => null,
     'shift' => false,
@@ -34,6 +35,7 @@ foreach (array_filter(([
     'availableWidth' => null,
     'flip' => true,
     'maxHeight' => null,
+    'menu' => true,
     'offset' => 8,
     'placement' => null,
     'shift' => false,
@@ -69,14 +71,12 @@ unset($__defined_vars, $__key, $__value); ?>
 ?>
 
 <div
-    x-data="filamentDropdown"
+    x-data="filamentDropdown({ isMenu: <?php echo \Illuminate\Support\Js::from($menu)->toHtml() ?> })"
     <?php echo e($attributes->class(['fi-dropdown'])); ?>
 
 >
     <div
-        x-on:keyup.enter="toggle($event)"
-        x-on:keyup.space="toggle($event)"
-        x-on:mousedown="if ($event.button === 0) toggle($event)"
+        x-on:mousedown="$event.button === 0 && toggle($event)"
         <?php echo e($trigger->attributes->class(['fi-dropdown-trigger'])); ?>
 
     >
@@ -91,18 +91,21 @@ unset($__defined_vars, $__key, $__value); ?>
             x-ref="panel"
             x-transition:enter-start="fi-opacity-0"
             x-transition:leave-end="fi-opacity-0"
+            <?php if($menu): ?>
+                role="menu"
+            <?php endif; ?>
             <?php if($attributes->has('wire:key')): ?>
                 wire:ignore.self
                 <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::$currentLoop['key'] = ''.e($attributes->get('wire:key')).'.panel'; ?>wire:key="<?php echo e($attributes->get('wire:key')); ?>.panel"
             <?php endif; ?>
-            class="<?php echo \Illuminate\Support\Arr::toCssClasses([
+            class="<?php echo e(\Illuminate\Support\Arr::toCssClasses([
                 'fi-dropdown-panel',
                 ($width instanceof Width) ? "fi-width-{$width->value}" : (is_string($width) ? $width : ''),
                 'fi-scrollable' => $maxHeight || $size,
-            ]); ?>"
-            style="<?php echo \Illuminate\Support\Arr::toCssStyles([
+            ]), false); ?>"
+            style="<?php echo e(\Illuminate\Support\Arr::toCssStyles([
                 ('max-height: ' . e($maxHeight)) => $maxHeight,
-            ]) ?>"
+            ]), false); ?>"
         >
             <?php echo e($slot); ?>
 

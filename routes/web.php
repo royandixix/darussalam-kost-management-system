@@ -25,14 +25,14 @@ Route::get('/', function () {
     };
 });
 
-Route::middleware('guest')->group(function (): void {
+Route::middleware('guest:web')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login'])->name('login.post');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->name('register.post');
 });
 
-Route::middleware(['auth', 'role:admin'])
+Route::middleware(['auth:admin', 'role:admin'])
     ->prefix('admin/reports')
     ->group(function (): void {
         Route::prefix('pdf')
@@ -58,12 +58,13 @@ Route::middleware(['auth', 'role:admin'])
             });
     });
 
-Route::middleware(['auth', 'role:penghuni'])
+Route::middleware(['auth:web', 'role:penghuni'])
     ->prefix('user')
     ->name('user.')
     ->group(function (): void {
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+        Route::get('/rules', [\App\Http\Controllers\User\KostRuleController::class, 'index'])->name('rules.index');
         Route::get('/rooms', [RoomController::class, 'index'])->name('rooms.index');
         Route::get('/rooms/{room}', [RoomController::class, 'show'])->name('rooms.show');
         Route::get('/bookings', [BookingController::class, 'index'])->name('bookings.index');

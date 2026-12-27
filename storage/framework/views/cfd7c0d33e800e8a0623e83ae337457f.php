@@ -1,16 +1,18 @@
 <?php
     use Filament\Support\Enums\IconPosition;
+    use Filament\Support\Facades\FilamentAsset;
+    use Filament\Support\View\ComponentAttributeBag as FilamentComponentAttributeBag;
+    use Filament\Widgets\View\Components\StatsOverviewWidgetComponent\StatComponent\ChartComponent;
     use Filament\Widgets\View\Components\StatsOverviewWidgetComponent\StatComponent\DescriptionComponent;
     use Filament\Widgets\View\Components\StatsOverviewWidgetComponent\StatComponent\StatsOverviewWidgetStatChartComponent;
-    use Illuminate\View\ComponentAttributeBag;
 
     $chartColor = $getChartColor() ?? 'gray';
+    $chartComponentClass = app()->bound(ChartComponent::class) ? ChartComponent::class : StatsOverviewWidgetStatChartComponent::class;
     $descriptionColor = $getDescriptionColor() ?? 'gray';
     $descriptionIcon = $getDescriptionIcon();
     $descriptionIconPosition = $getDescriptionIconPosition();
     $url = $getUrl();
     $tag = $url ? 'a' : 'div';
-    $chartDataChecksum = $generateChartDataChecksum();
 ?>
 
 <<?php echo $tag; ?>
@@ -36,18 +38,25 @@
             </span>
         </div>
 
-        <div class="fi-wi-stats-overview-stat-value">
-            <?php echo e($getValue()); ?>
+        <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if(filled($value = $getValue())): ?>
+            <div class="fi-wi-stats-overview-stat-value">
+                <?php echo e($value); ?>
 
-        </div>
+            </div>
+        <?php else: ?>
+            <div class="fi-wi-stats-overview-stat-placeholder">
+                <?php echo e($getPlaceholder()); ?>
+
+            </div>
+        <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
         <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($description = $getDescription()): ?>
             <div
-                <?php echo e((new ComponentAttributeBag)->color(DescriptionComponent::class, $descriptionColor)->class(['fi-wi-stats-overview-stat-description'])); ?>
+                <?php echo e((new FilamentComponentAttributeBag)->color(DescriptionComponent::class, $descriptionColor)->class(['fi-wi-stats-overview-stat-description'])); ?>
 
             >
                 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($descriptionIcon && in_array($descriptionIconPosition, [IconPosition::Before, 'before'])): ?>
-                    <?php echo e(\Filament\Support\generate_icon_html($descriptionIcon, attributes: (new \Illuminate\View\ComponentAttributeBag))); ?>
+                    <?php echo e(\Filament\Support\generate_icon_html($descriptionIcon, attributes: (new FilamentComponentAttributeBag))); ?>
 
                 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
 
@@ -57,7 +66,7 @@
                 </span>
 
                 <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($descriptionIcon && in_array($descriptionIconPosition, [IconPosition::After, 'after'])): ?>
-                    <?php echo e(\Filament\Support\generate_icon_html($descriptionIcon, attributes: (new \Illuminate\View\ComponentAttributeBag))); ?>
+                    <?php echo e(\Filament\Support\generate_icon_html($descriptionIcon, attributes: (new FilamentComponentAttributeBag))); ?>
 
                 <?php endif; ?><?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if ENDBLOCK]><![endif]--><?php endif; ?>
             </div>
@@ -65,27 +74,39 @@
     </div>
 
     <?php if(\Livewire\Mechanisms\ExtendBlade\ExtendBlade::isRenderingLivewireComponent()): ?><!--[if BLOCK]><![endif]--><?php endif; ?><?php if($chart = $getChart()): ?>
+        <?php
+            $chartAttributes = (new FilamentComponentAttributeBag)
+                ->color($chartComponentClass, $chartColor)
+                ->class(['fi-wi-stats-overview-stat-chart']);
+        ?>
+
         
         <div x-data="{ statsOverviewStatChart() {} }">
             <div
                 x-load
-                x-load-src="<?php echo e(\Filament\Support\Facades\FilamentAsset::getAlpineComponentSrc('stats-overview/stat/chart', 'filament/widgets')); ?>"
+                x-load-src="<?php echo e(FilamentAsset::getAlpineComponentSrc('stats-overview/stat/chart', 'filament/widgets')); ?>"
+                <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::$currentLoop['key'] = ''.e($this->getId()).'.'.e($getKey()).'.chart.'.e(md5(serialize($chartAttributes->getAttributes()))).''; ?>wire:key="<?php echo e($this->getId()); ?>.<?php echo e($getKey()); ?>.chart.<?php echo e(md5(serialize($chartAttributes->getAttributes()))); ?>"
+                wire:ignore
                 x-data="statsOverviewStatChart({
-                            dataChecksum: <?php echo \Illuminate\Support\Js::from($chartDataChecksum)->toHtml() ?>,
+                            key: <?php echo \Illuminate\Support\Js::from($getKey(false))->toHtml() ?>,
                             labels: <?php echo \Illuminate\Support\Js::from(array_keys($chart))->toHtml() ?>,
                             values: <?php echo \Illuminate\Support\Js::from(array_values($chart))->toHtml() ?>,
                         })"
-                <?php echo e((new ComponentAttributeBag)->color(StatsOverviewWidgetStatChartComponent::class, $chartColor)->class(['fi-wi-stats-overview-stat-chart'])); ?>
+                <?php echo e($chartAttributes); ?>
 
             >
-                <canvas x-ref="canvas"></canvas>
+                
+                <canvas x-ref="canvas" aria-hidden="true"></canvas>
 
+                
                 <span
+                    aria-hidden="true"
                     x-ref="backgroundColorElement"
                     class="fi-wi-stats-overview-stat-chart-bg-color"
                 ></span>
 
                 <span
+                    aria-hidden="true"
                     x-ref="borderColorElement"
                     class="fi-wi-stats-overview-stat-chart-border-color"
                 ></span>

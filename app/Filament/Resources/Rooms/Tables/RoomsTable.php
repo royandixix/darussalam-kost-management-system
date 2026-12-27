@@ -19,6 +19,7 @@ class RoomsTable
         return $table
             ->poll('5s')
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->withExists('activeBookings'))
+            ->defaultSort('room_number', 'asc')
             ->columns([
                 TextColumn::make('no')
                     ->label('No')
@@ -61,6 +62,13 @@ class RoomsTable
                         ? 'reserved'
                         : $record->status)
                     ->badge()
+                    ->color(fn (string $state): string => match ($state) {
+                        'available' => 'success',
+                        'occupied' => 'danger',
+                        'maintenance' => 'warning',
+                        'reserved' => 'gray',
+                        default => 'gray',
+                    })
                     ->formatStateUsing(fn (string $state): string => match ($state) {
                         'available' => 'Tersedia',
                         'reserved' => 'Sedang Dipesan',

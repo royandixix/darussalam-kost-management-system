@@ -76,17 +76,21 @@
                                     Status Kamar
                                 </span>
 
-                                @if($room->status === 'available')
+                                @if($room->isAvailableForBooking())
                                     <span class="badge bg-success rounded-0">
                                         Tersedia
                                     </span>
                                 @elseif($room->status === 'occupied')
-                                    <span class="badge bg-warning text-dark rounded-0">
+                                    <span class="badge bg-danger rounded-0">
                                         Terisi
                                     </span>
                                 @elseif($room->status === 'maintenance')
-                                    <span class="badge bg-danger rounded-0">
+                                    <span class="badge bg-warning text-dark rounded-0">
                                         Perbaikan
+                                    </span>
+                                @elseif($room->status === 'available')
+                                    <span class="badge bg-secondary rounded-0">
+                                        Sedang Dipesan
                                     </span>
                                 @else
                                     <span class="badge bg-secondary rounded-0">
@@ -110,7 +114,7 @@
                     <div class="col-12 col-lg-7">
                         <div class="border p-4 h-100">
 
-                            @if($room->status === 'available')
+                            @if($room->isAvailableForBooking())
 
                                 <h5 class="mb-4">
                                     Form Checkout Kamar
@@ -144,21 +148,121 @@
                                         </div>
 
                                         <div class="col-12 col-md-6 mb-4">
-                                            <label class="form-label fw-semibold">
-                                                Lama Sewa
-                                            </label>
+                                            <label class="form-label fw-semibold" for="durasi-{{ $room->id }}">
+    Lama Sewa (bulan)
+</label>
 
-                                            <input
-                                                type="number"
-                                                name="duration_month"
-                                                class="form-control rounded-0 duration-input"
-                                                min="1"
-                                                value="1"
-                                                required
-                                            >
+<select id="durasi-{{ $room->id }}"
+        name="duration_month"
+        class="form-select rounded-0 duration-input"
+        required>
+    <option value="1">1 Bulan</option>
+    <option value="2">2 Bulan</option>
+    <option value="3">3 Bulan</option>
+    <option value="4">4 Bulan</option>
+    <option value="5">5 Bulan</option>
+    <option value="6">6 Bulan</option>
+    <option value="7">7 Bulan</option>
+    <option value="8">8 Bulan</option>
+    <option value="9">9 Bulan</option>
+    <option value="10">10 Bulan</option>
+    <option value="11">11 Bulan</option>
+    <option value="12">12 Bulan (1 Tahun)</option>
+    <option value="13">13 Bulan (1 Tahun 1 Bulan)</option>
+    <option value="14">14 Bulan (1 Tahun 2 Bulan)</option>
+    <option value="15">15 Bulan (1 Tahun 3 Bulan)</option>
+    <option value="16">16 Bulan (1 Tahun 4 Bulan)</option>
+    <option value="17">17 Bulan (1 Tahun 5 Bulan)</option>
+    <option value="18">18 Bulan (1 Tahun 6 Bulan)</option>
+    <option value="19">19 Bulan (1 Tahun 7 Bulan)</option>
+    <option value="20">20 Bulan (1 Tahun 8 Bulan)</option>
+    <option value="21">21 Bulan (1 Tahun 9 Bulan)</option>
+    <option value="22">22 Bulan (1 Tahun 10 Bulan)</option>
+    <option value="23">23 Bulan (1 Tahun 11 Bulan)</option>
+    <option value="24">24 Bulan (2 Tahun)</option>
+    <option value="25">25 Bulan (2 Tahun 1 Bulan)</option>
+    <option value="26">26 Bulan (2 Tahun 2 Bulan)</option>
+    <option value="27">27 Bulan (2 Tahun 3 Bulan)</option>
+    <option value="28">28 Bulan (2 Tahun 4 Bulan)</option>
+    <option value="29">29 Bulan (2 Tahun 5 Bulan)</option>
+    <option value="30">30 Bulan (2 Tahun 6 Bulan)</option>
+    <option value="31">31 Bulan (2 Tahun 7 Bulan)</option>
+    <option value="32">32 Bulan (2 Tahun 8 Bulan)</option>
+    <option value="33">33 Bulan (2 Tahun 9 Bulan)</option>
+    <option value="34">34 Bulan (2 Tahun 10 Bulan)</option>
+    <option value="35">35 Bulan (2 Tahun 11 Bulan)</option>
+    <option value="36">36 Bulan (3 Tahun)</option>
+</select>
+
+<small class="form-text text-muted d-block mt-2">
+    Pilih durasi sewa minimal 1 bulan dan maksimal 3 tahun.
+</small>
                                         </div>
 
-                                        <div class="col-12 mb-4">
+                                        
+<div class="col-12 mb-4">
+
+    <label
+        class="form-label fw-semibold"
+        for="payment-plan-{{ $room->id }}"
+    >
+        Jenis Pembayaran
+    </label>
+
+    <select
+        name="payment_plan"
+        id="payment-plan-{{ $room->id }}"
+        class="form-control rounded-0 rent-plan"
+        required
+    >
+        <option value="full">
+            Bayar Lunas - Rp {{ number_format($room->price, 0, ',', '.') }}
+        </option>
+
+        <option value="dp">
+            Bayar DP 50% - Rp {{ number_format(ceil($room->price / 2), 0, ',', '.') }}
+        </option>
+    </select>
+
+    <small class="d-block text-muted mt-2">
+        Pilih pembayaran penuh atau uang muka
+        untuk biaya sewa bulan pertama.
+    </small>
+
+    <div
+        class="dp-information mt-3 d-none"
+        style="background:#eef8f5;
+               border-left:4px solid #005555;
+               padding:16px 18px;"
+        aria-live="polite"
+    >
+
+        <strong class="text-primary d-block mb-2">
+            Informasi Uang Muka (DP)
+        </strong>
+
+        <div class="d-flex justify-content-between mb-2">
+            <span>DP 50%</span>
+            <strong class="dp-amount text-primary"></strong>
+        </div>
+
+        <div class="d-flex justify-content-between mb-2">
+            <span>Sisa Pelunasan</span>
+            <strong class="dp-balance text-dark"></strong>
+        </div>
+
+        <hr class="my-2">
+
+        <small class="d-block text-dark">
+            Sisa pembayaran wajib dilunasi dalam
+            <strong>3 × 24 jam</strong>
+            setelah DP diverifikasi oleh admin.
+        </small>
+
+    </div>
+
+</div>
+<div class="col-12 mb-4">
                                             <div class="alert alert-light border rounded-0 mb-0">
                                                 <div class="row">
                                                     <div class="col-12 col-md-6 mb-3">
@@ -201,7 +305,9 @@
                                                         </strong>
 
                                                         <small class="d-block text-muted">
-                                                            Dibayar saat booking sebagai biaya bulan pertama.
+                                                            <span class="payment-plan-description">
+        Pembayaran penuh untuk bulan pertama.
+    </span>
                                                         </small>
                                                     </div>
                                                 </div>
@@ -377,7 +483,7 @@
                                                 </strong>
 
                                                 <p class="text-dark mb-0">
-                                                    Pembayaran awal dilakukan langsung di tempat sebagai biaya bulan pertama. Tidak perlu upload bukti pembayaran.
+                                                    Pembayaran dilakukan langsung di tempat sesuai nominal pembayaran awal. Tidak perlu upload bukti pembayaran.
                                                 </p>
                                             </div>
                                         </div>
@@ -385,7 +491,9 @@
                                         <div class="col-12 mt-2">
                                             <div class="d-flex flex-column flex-sm-row gap-2">
                                                 <button type="submit" class="btn btn-primary text-white py-3 px-4">
-                                                    Ajukan Booking & Bayar Bulan Pertama
+                                                    <span class="payment-plan-button">
+        Ajukan Booking & Bayar Lunas
+    </span>
                                                 </button>
 
                                                 <button type="button" class="btn btn-outline-primary py-3 px-4" data-bs-dismiss="modal">
@@ -415,6 +523,8 @@
                                                 Terisi
                                             @elseif($room->status === 'maintenance')
                                                 Sedang Perbaikan
+                                            @elseif($room->status === 'available')
+                                                Sedang Dipesan
                                             @else
                                                 {{ $room->status }}
                                             @endif
@@ -429,12 +539,16 @@
                                         </span>
 
                                         @if($room->status === 'occupied')
-                                            <strong class="text-warning">
+                                            <strong class="text-danger">
                                                 Kamar sedang ditempati penghuni lain.
                                             </strong>
                                         @elseif($room->status === 'maintenance')
-                                            <strong class="text-danger">
+                                            <strong class="text-warning">
                                                 Kamar sedang dalam proses perbaikan.
+                                            </strong>
+                                        @elseif($room->status === 'available')
+                                            <strong class="text-secondary">
+                                                Kamar sedang dikunci oleh pemesanan aktif.
                                             </strong>
                                         @else
                                             <strong>
@@ -483,6 +597,19 @@
                 document.querySelectorAll('.booking-checkout-form').forEach(function (form) {
                     const roomPrice = Number(form.dataset.roomPrice || 0);
                     const durationInput = form.querySelector('.duration-input');
+
+                    const rentPlan = form.querySelector('.rent-plan');
+                    const dpInformation = form.querySelector('.dp-information');
+                    const dpAmount = form.querySelector('.dp-amount');
+                    const dpBalance = form.querySelector('.dp-balance');
+
+                    const planDescription = form.querySelector(
+                        '.payment-plan-description'
+                    );
+
+                    const planButton = form.querySelector(
+                        '.payment-plan-button'
+                    );
                     const paymentMethodSelect = form.querySelector('.payment-method-select');
 
                     const contractDurationText = form.querySelector('.contract-duration-text');
@@ -504,9 +631,60 @@
                     function updatePaymentSummary() {
                         const duration = Math.max(Number(durationInput.value || 1), 1);
 
-                        contractDurationText.textContent = duration + ' Bulan';
+                        contractDurationText.textContent = durationInput.selectedOptions[0].textContent;
                         contractTotalText.textContent = rupiah.format(roomPrice * duration);
-                        initialPaymentText.textContent = rupiah.format(roomPrice);
+                        const isDp = rentPlan.value === 'dp';
+
+                        const downPayment = Math.ceil(roomPrice / 2);
+                        const remaining = roomPrice - downPayment;
+
+                        initialPaymentText.textContent = rupiah.format(
+                            isDp ? downPayment : roomPrice
+                        );
+
+                        dpAmount.textContent = rupiah.format(downPayment);
+                        dpBalance.textContent = rupiah.format(remaining);
+
+                        dpInformation.classList.toggle('d-none', !isDp);
+
+                        if (isDp) {
+                            planDescription.textContent =
+                                'Uang muka 50% dari sewa bulan pertama.';
+
+                            planButton.textContent =
+                                'Ajukan Booking & Bayar DP';
+
+                            if (
+                                dpInformation.animate &&
+                                !window.matchMedia(
+                                    '(prefers-reduced-motion: reduce)'
+                                ).matches
+                            ) {
+                                dpInformation.animate(
+                                    [
+                                        {
+                                            opacity: 0,
+                                            transform: 'translateY(-8px)'
+                                        },
+                                        {
+                                            opacity: 1,
+                                            transform: 'translateY(0)'
+                                        }
+                                    ],
+                                    {
+                                        duration: 300,
+                                        easing: 'ease-out'
+                                    }
+                                );
+                            }
+
+                        } else {
+                            planDescription.textContent =
+                                'Pembayaran penuh untuk bulan pertama.';
+
+                            planButton.textContent =
+                                'Ajukan Booking & Bayar Lunas';
+                        }
                     }
 
                     function disableField(field) {
@@ -566,8 +744,13 @@
                         }
                     }
 
-                    durationInput.addEventListener('input', updatePaymentSummary);
-                    paymentMethodSelect.addEventListener('change', updatePaymentMethod);
+                    durationInput.addEventListener('change', updatePaymentSummary);
+                    rentPlan.addEventListener('change', updatePaymentSummary);
+
+                    paymentMethodSelect.addEventListener(
+                        'change',
+                        updatePaymentMethod
+                    );
 
                     updatePaymentSummary();
                     updatePaymentMethod();

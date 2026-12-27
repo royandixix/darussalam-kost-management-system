@@ -1,7 +1,4 @@
-<?php
-    use Filament\Tables\Enums\ColumnManagerResetActionPosition;
-    use Illuminate\View\ComponentAttributeBag;
-?>
+
 
 <?php $attributes ??= new \Illuminate\View\ComponentAttributeBag;
 
@@ -13,7 +10,7 @@ $__propNames = \Illuminate\View\ComponentAttributeBag::extractPropNames(([
     'hasToggleableColumns',
     'headingTag' => 'h3',
     'reorderAnimationDuration' => 300,
-    'resetActionPosition' => ColumnManagerResetActionPosition::Header,
+    'resetActionPosition' => null,
 ]));
 
 foreach ($attributes->all() as $__key => $__value) {
@@ -36,7 +33,7 @@ foreach (array_filter(([
     'hasToggleableColumns',
     'headingTag' => 'h3',
     'reorderAnimationDuration' => 300,
-    'resetActionPosition' => ColumnManagerResetActionPosition::Header,
+    'resetActionPosition' => null,
 ]), 'is_string', ARRAY_FILTER_USE_KEY) as $__key => $__value) {
     $$__key = $$__key ?? $__value;
 }
@@ -48,6 +45,13 @@ foreach ($attributes->all() as $__key => $__value) {
 }
 
 unset($__defined_vars, $__key, $__value); ?>
+
+<?php
+    use Filament\Support\View\ComponentAttributeBag as FilamentComponentAttributeBag;
+    use Filament\Tables\Enums\ColumnManagerResetActionPosition;
+
+    $resetActionPosition ??= ColumnManagerResetActionPosition::Header;
+?>
 
 <div
     x-data="filamentTableColumnManager({
@@ -68,14 +72,14 @@ unset($__defined_vars, $__key, $__value); ?>
 <?php if (isset($attributes)) { $__attributesOriginal549c94d872270b69c72bdf48cb183bc9 = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'filament::components.link','data' => ['attributes' => 
                         \Filament\Support\prepare_inherited_attributes(
-                            new ComponentAttributeBag([
+                            new FilamentComponentAttributeBag([
                                 'color' => 'danger',
                                 'tag' => 'button',
                                 'wire:click' => 'resetTableColumnManager',
                                 'wire:loading.remove.delay.' . config('filament.livewire_loading_delay', 'default') => '',
                                 'wire:target' => 'resetTableColumnManager',
                                 'x-on:click' => 'resetDeferredColumns',
-                            ])
+                            ]),
                         )
                     ]] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? $attributes->all() : [])); ?>
 <?php $component->withName('filament::link'); ?>
@@ -86,14 +90,14 @@ unset($__defined_vars, $__key, $__value); ?>
 <?php endif; ?>
 <?php $component->withAttributes(['attributes' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute(
                         \Filament\Support\prepare_inherited_attributes(
-                            new ComponentAttributeBag([
+                            new FilamentComponentAttributeBag([
                                 'color' => 'danger',
                                 'tag' => 'button',
                                 'wire:click' => 'resetTableColumnManager',
                                 'wire:loading.remove.delay.' . config('filament.livewire_loading_delay', 'default') => '',
                                 'wire:target' => 'resetTableColumnManager',
                                 'x-on:click' => 'resetDeferredColumns',
-                            ])
+                            ]),
                         )
                     )]); ?>
 <?php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::processComponentKey($component); ?>

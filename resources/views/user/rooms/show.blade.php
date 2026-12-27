@@ -89,17 +89,19 @@
                         </span>
 
                         <strong>
-                            {{ $room->status === 'available' ? 'Tersedia' : ucfirst($room->status) }}
+                            <span class="badge bg-{{ $room->statusColor() }} {{ $room->statusColor() === 'warning' ? 'text-dark' : 'text-white' }} px-3 py-2">
+                                {{ $room->statusLabel() }}
+                            </span>
                         </strong>
                     </div>
 
                     <button 
                         type="button"
-                        class="btn btn-primary text-white py-3 px-4"
+                        class="btn {{ $room->isAvailableForBooking() ? 'btn-primary text-white' : 'btn-outline-primary' }} py-3 px-4" 
                         data-bs-toggle="modal"
                         data-bs-target="#roomModal{{ $room->id }}"
                     >
-                        Checkout Kamar
+                        {{ $room->isAvailableForBooking() ? 'Checkout Kamar' : 'Lihat Informasi Status' }}
                     </button>
                 </div>
 
