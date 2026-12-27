@@ -1,397 +1,1100 @@
 @extends('user.layouts.app')
 
-@section('title', 'Dashboard Penghuni')
-
+@section('title', 'Beranda Darussalam Kost')
 @section('hide_page_header', true)
 
 @section('content')
 
-<div class="section" style="padding-top: 140px;">
+@php
+    $profile = \App\Models\KostProfile::current();
+
+    $rooms = \App\Models\Room::query()
+        ->withExists('activeBookings')
+        ->orderBy('room_number')
+        ->get();
+
+    $available = $rooms->filter(
+        fn ($r) => $r->isAvailableForBooking()
+    )->values();
+
+    $disk = \Illuminate\Support\Facades\Storage::disk('public');
+
+    $photos = $rooms->filter(
+        fn ($r) => filled($r->photo) && $disk->exists($r->photo)
+    )->take(5)->map(fn ($r) => [
+        'url' => asset('storage/'.$r->photo),
+        'title' => 'Kamar '.$r->room_number,
+    ])->values();
+
+    if ($profile->background_image &&
+        $disk->exists($profile->background_image)) {
+
+        $photos->prepend([
+            'url' => asset('storage/'.$profile->background_image),
+            'title' => $profile->name,
+        ]);
+    }
+
+    $featured = $available->unique('price')
+        ->concat($available)
+        ->unique('id')
+        ->take(3);
+
+    $stats = [
+        ['Pemesanan', $totalBookings ?? 0, 'flaticon-house',
+        'user.bookings.index', ($pendingBookings ?? 0).' menunggu konfirmasi'],
+
+        ['Pembayaran', $totalPayments ?? 0, 'flaticon-building',
+        'user.payments.index', ($verifiedPayments ?? 0).' terverifikasi'],
+
+        ['Perbaikan', $totalMaintenance ?? 0, 'flaticon-house-3',
+        'user.maintenance.index', ($completedMaintenance ?? 0).' laporan selesai'],
+
+        ['Feedback', $totalFeedback ?? 0, 'flaticon-house-1',
+        'user.feedback.index', 'Masukan yang dikirim'],
+    ];
+@endphp
+
+<style>
+.dk-homepage-v2{
+    --green:#005555;
+    --navy:#00204a;
+    --muted:#657574;
+    --soft:#f0f7f5;
+    --line:#dce8e4;
+    background:white;
+    color:var(--navy);
+    overflow:hidden
+}
+
+.dk-homepage-v2 a{text-decoration:none}
+
+.dk-homepage-v2 h1,
+.dk-homepage-v2 h2,
+.dk-homepage-v2 h3{
+    font-weight:700;
+    color:var(--navy);
+    letter-spacing:-1px
+}
+
+.dk-homepage-v2 .dk-hero{
+    padding:155px 0 85px;
+    background:linear-gradient(120deg,#eff7f3,#fff)
+}
+
+.dk-homepage-v2 .dk-tag{
+    display:inline-flex;
+    align-items:center;
+    gap:12px;
+    color:var(--green);
+    font-size:12px;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:2.5px;
+    margin-bottom:20px
+}
+
+.dk-homepage-v2 .dk-tag:before{
+    content:"";
+    width:35px;
+    height:2px;
+    background:var(--green)
+}
+
+.dk-homepage-v2 .dk-hero h1{
+    font-size:clamp(42px,5vw,76px);
+    line-height:1.09;
+    letter-spacing:-2.5px;
+    margin-bottom:25px
+}
+
+.dk-homepage-v2 .dk-hero h1 span{
+    color:var(--green)
+}
+
+.dk-homepage-v2 .dk-desc{
+    font-size:16px;
+    color:var(--muted);
+    line-height:1.9;
+    max-width:490px
+}
+
+.dk-homepage-v2 .dk-enter{
+    animation:dkEnter .85s ease both
+}
+
+.dk-homepage-v2 .btn{
+    transition:all .3s ease
+}
+
+.dk-homepage-v2 .btn:hover{
+    transform:translateY(-4px);
+    box-shadow:0 12px 25px #00555520
+}
+
+.dk-homepage-v2 .dk-gallery{
+    position:relative;
+    height:510px;
+    border-radius:48% 48% 18px 18px;
+    background:#005555;
+    overflow:hidden;
+    animation:dkEnter 1s ease both
+}
+
+.dk-homepage-v2 .dk-slide{
+    position:absolute;
+    inset:0;
+    opacity:0;
+    transition:opacity 1s ease
+}
+
+.dk-homepage-v2 .dk-slide.active{
+    opacity:1
+}
+
+.dk-homepage-v2 .dk-slide img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    transition:transform 7s ease
+}
+
+.dk-homepage-v2 .dk-slide.active img{
+    transform:scale(1.08)
+}
+
+.dk-homepage-v2 .dk-gallery:after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:linear-gradient(
+        to top,rgba(0,30,35,.75),transparent 45%
+    );
+    pointer-events:none
+}
+
+.dk-homepage-v2 .dk-controls{
+    position:absolute;
+    z-index:3;
+    bottom:28px;
+    left:28px;
+    right:28px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    color:white
+}
+
+.dk-homepage-v2 .dk-controls button{
+    background:#ffffff25;
+    color:white;
+    border:1px solid #ffffff90;
+    border-radius:50%;
+    height:41px;
+    width:41px;
+    transition:.3s;
+    font-size:18px
+}
+
+.dk-homepage-v2 .dk-controls button:hover{
+    background:white;
+    color:var(--green)
+}
+
+.dk-homepage-v2 .dk-facts{
+    display:flex;
+    gap:32px;
+    flex-wrap:wrap;
+    margin-top:38px
+}
+
+.dk-homepage-v2 .dk-facts strong{
+    display:block;
+    font-size:22px;
+    color:var(--green)
+}
+
+.dk-homepage-v2 small{
+    color:var(--muted)
+}
+
+.dk-homepage-v2 .dk-section{
+    padding:80px 0
+}
+
+.dk-homepage-v2 .dk-heading{
+    font-size:clamp(28px,3vw,43px);
+    margin-bottom:14px
+}
+
+.dk-homepage-v2 .dk-stats{
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    border-top:1px solid var(--line);
+    border-bottom:1px solid var(--line);
+    margin-top:40px
+}
+
+.dk-homepage-v2 .dk-stat{
+    padding:30px 24px;
+    color:var(--navy);
+    transition:.3s
+}
+
+.dk-homepage-v2 .dk-stat:hover{
+    background:var(--soft)
+}
+
+.dk-homepage-v2 .dk-stat+.dk-stat{
+    border-left:1px solid var(--line)
+}
+
+.dk-homepage-v2 .dk-stat-icon{
+    font-size:41px;
+    color:var(--green);
+    display:block;
+    transition:transform .3s
+}
+
+.dk-homepage-v2 .dk-stat:hover .dk-stat-icon{
+    transform:translateY(-6px)
+}
+
+.dk-homepage-v2 .dk-number{
+    font-size:40px;
+    font-weight:700;
+    display:block;
+    margin:10px 0
+}
+
+.dk-homepage-v2 .dk-stat small{
+    display:block;
+    margin-top:7px
+}
+
+.dk-homepage-v2 .dk-soft{
+    background:#f3f8f6
+}
+
+.dk-homepage-v2 .dk-photo{
+    position:relative;
+    overflow:hidden;
+    height:260px;
+    background:#dcebe6;
+    border-radius:12px
+}
+
+.dk-homepage-v2 .dk-photo img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    transition:transform .65s ease
+}
+
+.dk-homepage-v2 .dk-room:hover img{
+    transform:scale(1.08)
+}
+
+.dk-homepage-v2 .dk-badge{
+    position:absolute;
+    top:16px;
+    left:16px;
+    background:white;
+    padding:8px 15px;
+    border-radius:30px;
+    font-size:12px;
+    color:var(--green);
+    font-weight:600
+}
+
+.dk-homepage-v2 .dk-price{
+    font-size:21px;
+    color:var(--green);
+    font-weight:600
+}
+
+.dk-homepage-v2 .dk-price small{
+    font-size:13px
+}
+
+.dk-homepage-v2 .dk-link{
+    color:var(--green);
+    display:inline-block;
+    border-bottom:1px solid var(--green);
+    padding-bottom:4px;
+    font-weight:600;
+    transition:.3s
+}
+
+.dk-homepage-v2 .dk-link:hover{
+    transform:translateX(6px)
+}
+
+.dk-homepage-v2 .dk-filter{
+    border:none;
+    border-radius:30px;
+    padding:9px 16px;
+    font-size:13px;
+    color:var(--muted);
+    background:transparent;
+    transition:.25s
+}
+
+.dk-homepage-v2 .dk-filter.active{
+    color:white;
+    background:var(--green)
+}
+
+.dk-homepage-v2 .dk-activity{
+    display:flex;
+    gap:15px;
+    align-items:center;
+    padding:22px 0;
+    border-bottom:1px solid var(--line)
+}
+
+.dk-homepage-v2 .dk-activity[hidden]{
+    display:none
+}
+
+.dk-homepage-v2 .dk-activity-icon{
+    min-width:46px;
+    height:46px;
+    display:grid;
+    place-items:center;
+    color:var(--green);
+    background:var(--soft);
+    border-radius:50%
+}
+
+.dk-homepage-v2 .dk-faq details{
+    border-bottom:1px solid var(--line);
+    padding:22px 0
+}
+
+.dk-homepage-v2 .dk-faq summary{
+    font-weight:600;
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    cursor:pointer;
+    list-style:none
+}
+
+.dk-homepage-v2 .dk-faq summary:after{
+    content:"+";
+    color:var(--green);
+    font-size:22px;
+    line-height:1
+}
+
+.dk-homepage-v2 details[open] summary:after{
+    content:"−"
+}
+
+.dk-homepage-v2 .dk-faq p{
+    margin:15px 0 0;
+    color:var(--muted);
+    line-height:1.9;
+    animation:dkEnter .35s ease both
+}
+
+.dk-homepage-v2 .dk-banner{
+    background:var(--green);
+    color:white;
+    padding:55px 0
+}
+
+.dk-homepage-v2 .dk-banner h2{
+    color:white;
+    margin:0
+}
+
+@keyframes dkEnter{
+    from{opacity:0;transform:translateY(26px)}
+    to{opacity:1;transform:translateY(0)}
+}
+
+@media(max-width:991px){
+    .dk-homepage-v2 .dk-hero{
+        padding:130px 0 55px
+    }
+
+    .dk-homepage-v2 .dk-gallery{
+        height:420px;
+        margin-top:40px
+    }
+
+    .dk-homepage-v2 .dk-section{
+        padding:55px 0
+    }
+
+    .dk-homepage-v2 .dk-stats{
+        grid-template-columns:repeat(2,minmax(0,1fr))
+    }
+
+    .dk-homepage-v2 .dk-stat:nth-child(3){
+        border-left:0
+    }
+}
+
+@media(max-width:576px){
+    .dk-homepage-v2 .dk-gallery{height:340px}
+    .dk-homepage-v2 .dk-stat{padding:18px 12px}
+    .dk-homepage-v2 .dk-number{font-size:32px}
+    .dk-homepage-v2 .dk-facts{gap:18px}
+    .dk-homepage-v2 .dk-hero h1{letter-spacing:-1.5px}
+    .dk-homepage-v2 .dk-actions .btn{width:100%}
+    .dk-homepage-v2 .dk-photo{height:230px}
+}
+
+@media(prefers-reduced-motion:reduce){
+    .dk-homepage-v2 *{
+        animation:none!important;
+        transition:none!important
+    }
+}
+</style>
+
+<div class="dk-homepage-v2">
+
+<section class="dk-hero">
     <div class="container">
+        <div class="row align-items-center">
 
+            <div class="col-lg-6 dk-enter">
 
-        <div id="kost-information"
-             class="mb-5 p-4 p-lg-5 text-white"
-             style="background: linear-gradient(135deg, #005555, #003838); border-radius: 12px;">
+                <div class="dk-tag">
+                    Khusus Putri · {{ $profile->city }}
+                </div>
 
-            <span class="badge bg-white text-dark px-3 py-2 mb-3">
-                KHUSUS PUTRI
-            </span>
+                <h1>
+                    Nyaman tinggal
+                    <br>
+                    di <span>{{ $profile->name }}.</span>
+                </h1>
 
-            <h1 class="text-white fw-bold mb-3">
-                Darussalam Kost
-            </h1>
-
-            <h4 class="text-white mb-3">
-                Hunian Khusus Putri
-            </h4>
-
-            <p class="text-white mb-4">
-                Temukan kamar, ajukan pemesanan, dan kelola
-                kebutuhan sewa melalui satu platform.
-            </p>
-
-            <a href="{{ route('user.rooms.index') }}"
-               class="btn btn-light text-dark px-4 py-3">
-                Lihat Kamar
-            </a>
-        </div>
-
-        <div class="row mb-5 align-items-center">
-            <div class="col-12 col-lg-7 mb-4 mb-lg-0">
-                <h2 class="font-weight-bold text-primary heading mb-3">
-                    Selamat Datang, {{ $user->name ?? auth()->user()->name }}
-                </h2>
-
-                <p class="text-dark mb-0">
-                    Kelola kamar, booking, pembayaran, laporan perbaikan, dan feedback penghuni melalui Dashboard Darussalam Kost.
+                <p class="dk-desc">
+                    Temukan kamar yang sesuai dengan kebutuhanmu.
+                    Pilih fasilitas, cek ketersediaan, dan kelola
+                    sewa dalam satu tempat.
                 </p>
-            </div>
 
-            <div class="col-12 col-lg-5 text-lg-end">
-                <a href="{{ route('user.rooms.index') }}" class="btn btn-primary text-white py-3 px-4 mb-2">
-                    Lihat Kamar Tersedia
-                </a>
+                <div class="dk-actions d-flex flex-wrap gap-3 mt-4">
 
-                <a href="{{ route('user.bookings.index') }}" class="btn btn-outline-primary py-3 px-4 mb-2">
-                    Lihat Sewa Saya
-                </a>
-            </div>
-        </div>
-
-        <div class="row">
-
-            <div class="col-12 col-sm-6 col-lg-3 mb-4">
-                <div class="box-feature h-100">
-                    <span class="flaticon-house"></span>
-
-                    <h3 class="mb-3">
-                        {{ $totalBookings ?? 0 }}
-                    </h3>
-
-                    <p class="mb-2">
-                        Total Booking
-                    </p>
-
-                    <p class="text-dark">
-                        {{ $pendingBookings ?? 0 }} booking menunggu konfirmasi.
-                    </p>
-
-                    <p>
-                        <a href="{{ route('user.bookings.index') }}" class="learn-more">
-                            Lihat Booking
-                        </a>
-                    </p>
-                </div>
-            </div>
-
-            <div class="col-12 col-sm-6 col-lg-3 mb-4">
-                <div class="box-feature h-100">
-                    <span class="flaticon-building"></span>
-
-                    <h3 class="mb-3">
-                        {{ $totalPayments ?? 0 }}
-                    </h3>
-
-                    <p class="mb-2">
-                        Pembayaran
-                    </p>
-
-                    <p class="text-dark">
-                        {{ $verifiedPayments ?? 0 }} pembayaran sudah terverifikasi.
-                    </p>
-
-                    <p>
-                        <a href="{{ route('user.payments.index') }}" class="learn-more">
-                            Lihat Pembayaran
-                        </a>
-                    </p>
-                </div>
-            </div>
-
-            <div class="col-12 col-sm-6 col-lg-3 mb-4">
-                <div class="box-feature h-100">
-                    <span class="flaticon-house-3"></span>
-
-                    <h3 class="mb-3">
-                        {{ $totalMaintenance ?? 0 }}
-                    </h3>
-
-                    <p class="mb-2">
-                        Laporan Perbaikan
-                    </p>
-
-                    <p class="text-dark">
-                        {{ $completedMaintenance ?? 0 }} laporan perbaikan selesai.
-                    </p>
-
-                    <p>
-                        <a href="{{ route('user.maintenance.index') }}" class="learn-more">
-                            Lihat Perbaikan
-                        </a>
-                    </p>
-                </div>
-            </div>
-
-            <div class="col-12 col-sm-6 col-lg-3 mb-4">
-                <div class="box-feature h-100">
-                    <span class="flaticon-house-1"></span>
-
-                    <h3 class="mb-3">
-                        {{ $totalFeedback ?? 0 }}
-                    </h3>
-
-                    <p class="mb-2">
-                        Feedback
-                    </p>
-
-                    <p class="text-dark">
-                        Masukan dan penilaian yang sudah kamu kirim.
-                    </p>
-
-                    <p>
-                        <a href="{{ route('user.feedback.index') }}" class="learn-more">
-                            Lihat Feedback
-                        </a>
-                    </p>
-                </div>
-            </div>
-
-        </div>
-
-    </div>
-</div>
-
-<div class="section bg-light">
-    <div class="container">
-
-        <div class="row justify-content-center text-center mb-5">
-            <div class="col-12 col-lg-8">
-                <h2 class="font-weight-bold heading text-primary mb-4">
-                    Diagram Status Penghuni
-                </h2>
-
-                <p class="text-dark mb-0">
-                    Pantau alur booking, pembayaran, dan laporan perbaikan kamu secara mudah melalui dashboard ini.
-                </p>
-            </div>
-        </div>
-
-        <div class="row">
-
-            <div class="col-12 col-lg-4 mb-4">
-                <div class="box-feature h-100">
-                    <span class="flaticon-house"></span>
-
-                    <h3 class="mb-3">
-                        Booking
-                    </h3>
-
-                    <div class="mb-3">
-                        <strong>1. Booking Diajukan</strong>
-                        <p class="text-dark mb-0">
-                            Penghuni memilih kamar dan mengajukan sewa.
-                        </p>
-                    </div>
-
-                    <div class="mb-3">
-                        <strong>2. Dicek Admin</strong>
-                        <p class="text-dark mb-0">
-                            Admin memeriksa data booking penghuni.
-                        </p>
-                    </div>
-
-                    <div class="mb-4">
-                        <strong>3. Disetujui</strong>
-                        <p class="text-dark mb-0">
-                            {{ $approvedBookings ?? 0 }} dari {{ $totalBookings ?? 0 }} booking disetujui.
-                        </p>
-                    </div>
-
-                    <a href="{{ route('user.bookings.index') }}" class="btn btn-primary py-2 px-3">
-                        Lihat Booking
+                    <a href="{{ route('user.rooms.index') }}"
+                       class="btn btn-primary py-3 px-4">
+                        Cari Kamar →
                     </a>
-                </div>
-            </div>
 
-            <div class="col-12 col-lg-4 mb-4">
-                <div class="box-feature h-100">
-                    <span class="flaticon-building"></span>
-
-                    <h3 class="mb-3">
-                        Pembayaran
-                    </h3>
-
-                    <div class="mb-3">
-                        <strong>1. Pilih Metode</strong>
-                        <p class="text-dark mb-0">
-                            Penghuni memilih Transfer Bank, QRIS, atau COD.
-                        </p>
-                    </div>
-
-                    <div class="mb-3">
-                        <strong>2. Kirim Pembayaran</strong>
-                        <p class="text-dark mb-0">
-                            Transfer dan QRIS wajib upload bukti.
-                        </p>
-                    </div>
-
-                    <div class="mb-4">
-                        <strong>3. Terverifikasi</strong>
-                        <p class="text-dark mb-0">
-                            {{ $verifiedPayments ?? 0 }} dari {{ $totalPayments ?? 0 }} pembayaran terverifikasi.
-                        </p>
-                    </div>
-
-                    <a href="{{ route('user.payments.index') }}" class="btn btn-primary py-2 px-3">
-                        Lihat Pembayaran
+                    <a href="#lokasi-kos"
+                       class="btn btn-outline-primary py-3 px-4">
+                        <span class="icon-map-marker me-2"></span>
+                        Lihat Lokasi
                     </a>
+
                 </div>
+
+                <div class="dk-facts">
+
+                    <div>
+                        <strong>{{ $rooms->count() }}</strong>
+                        <small>Total Kamar</small>
+                    </div>
+
+                    <div>
+                        <strong>{{ $available->count() }}</strong>
+                        <small>Kamar Tersedia</small>
+                    </div>
+
+                    @if($rooms->isNotEmpty())
+                    <div>
+                        <strong>
+                            Rp{{ number_format($rooms->min('price'),0,',','.') }}
+                        </strong>
+                        <small>Mulai per bulan</small>
+                    </div>
+                    @endif
+
+                </div>
+
             </div>
 
-            <div class="col-12 col-lg-4 mb-4">
-                <div class="box-feature h-100">
-                    <span class="flaticon-house-3"></span>
+            <div class="col-lg-5 offset-lg-1">
 
-                    <h3 class="mb-3">
-                        Perbaikan
-                    </h3>
+                <div class="dk-gallery">
 
-                    <div class="mb-3">
-                        <strong>1. Laporan Dibuat</strong>
-                        <p class="text-dark mb-0">
-                            Penghuni membuat laporan kerusakan kamar.
-                        </p>
-                    </div>
+                    @forelse($photos as $photo)
 
-                    <div class="mb-3">
-                        <strong>2. Ditangani Teknisi</strong>
-                        <p class="text-dark mb-0">
-                            Teknisi melakukan pengecekan dan perbaikan.
-                        </p>
-                    </div>
-
-                    <div class="mb-4">
-                        <strong>3. Selesai</strong>
-                        <p class="text-dark mb-0">
-                            {{ $completedMaintenance ?? 0 }} dari {{ $totalMaintenance ?? 0 }} laporan selesai.
-                        </p>
-                    </div>
-
-                    <a href="{{ route('user.maintenance.index') }}" class="btn btn-primary py-2 px-3">
-                        Lihat Perbaikan
-                    </a>
-                </div>
-            </div>
-
-        </div>
-
-    </div>
-</div>
-
-<div class="section">
-    <div class="container">
-
-        <div class="row">
-
-            <div class="col-12 col-lg-8 mb-5 mb-lg-0">
-                <div class="box-feature h-100">
-                    <div class="row align-items-center mb-4">
-                        <div class="col-12 col-md-8 mb-3 mb-md-0">
-                            <h2 class="font-weight-bold text-primary heading mb-2">
-                                Aktivitas Terbaru
-                            </h2>
-
-                            <p class="text-dark mb-0">
-                                Riwayat aktivitas terbaru dari akun penghuni kamu.
-                            </p>
+                        <div
+                            class="dk-slide {{ $loop->first ? 'active' : '' }}"
+                            data-title="{{ $photo['title'] }}"
+                            aria-hidden="{{ $loop->first ? 'false' : 'true' }}"
+                        >
+                            <img
+                                src="{{ $photo['url'] }}"
+                                alt="{{ $photo['title'] }}"
+                            >
                         </div>
 
-                        <div class="col-12 col-md-4 text-md-end">
-                            <span class="badge bg-primary rounded-0">
-                                {{ count($activities ?? []) }} aktivitas
-                            </span>
-                        </div>
-                    </div>
-
-                    @forelse($activities ?? [] as $activity)
-                        <div class="mb-4">
-                            <h3 class="mb-1">
-                                {{ $activity['title'] }}
-                            </h3>
-
-                            <p class="text-dark mb-1">
-                                {{ $activity['description'] }}
-                            </p>
-
-                            <small class="text-black-50">
-                                {{ isset($activity['date']) ? $activity['date']->format('d M Y') : '-' }}
-                            </small>
-                        </div>
                     @empty
-                        <div class="text-center">
-                            <h4 class="text-primary mb-3">
-                                Belum Ada Aktivitas
-                            </h4>
 
-                            <p class="text-dark mb-4">
-                                Aktivitas booking, pembayaran, perbaikan, dan feedback akan muncul di sini.
-                            </p>
-
-                            <a href="{{ route('user.rooms.index') }}" class="btn btn-primary py-3 px-4">
-                                Mulai Cari Kamar
-                            </a>
+                        <div class="h-100 d-flex align-items-center justify-content-center">
+                            <span class="flaticon-house text-white"
+                                  style="font-size:100px"></span>
                         </div>
+
                     @endforelse
+
+                    <div class="dk-controls">
+
+                        <strong id="dk-slide-title">
+                            {{ $photos->first()['title'] ?? $profile->name }}
+                        </strong>
+
+                        @if($photos->count() > 1)
+                        <div class="d-flex gap-2">
+
+                            <button id="dk-prev"
+                                    type="button"
+                                    aria-label="Sebelumnya">‹</button>
+
+                            <button id="dk-pause"
+                                    type="button"
+                                    aria-label="Jeda galeri">Ⅱ</button>
+
+                            <button id="dk-next"
+                                    type="button"
+                                    aria-label="Selanjutnya">›</button>
+
+                        </div>
+                        @endif
+
+                    </div>
+
                 </div>
+
             </div>
 
-            <div class="col-12 col-lg-4">
+        </div>
+    </div>
+</section>
 
-                <div class="box-feature mb-4">
-                    <span class="flaticon-house"></span>
+<section class="dk-section dk-reveal">
+    <div class="container">
 
-                    <h3 class="mb-3">
-                        {{ $approvedBookings ?? 0 }} Booking Disetujui
+        <div class="dk-tag">Ruang Penghuni</div>
+
+        <h2 class="dk-heading">
+            Selamat datang, {{ $user->name }}.
+        </h2>
+
+        <p class="dk-desc">
+            Pantau aktivitas dan kelola kebutuhan sewamu.
+        </p>
+
+        <div class="dk-stats">
+
+            @foreach($stats as $stat)
+
+            <a href="{{ route($stat[3]) }}" class="dk-stat">
+
+                <span class="{{ $stat[2] }} dk-stat-icon"></span>
+
+                <strong class="dk-number"
+                        data-count="{{ $stat[1] }}">
+                    {{ $stat[1] }}
+                </strong>
+
+                <strong>{{ $stat[0] }}</strong>
+
+                <small>{{ $stat[4] }}</small>
+
+            </a>
+
+            @endforeach
+
+        </div>
+
+    </div>
+</section>
+
+<section class="dk-section dk-soft dk-reveal" id="pilihan-kamar">
+    <div class="container">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-5">
+
+            <div>
+                <div class="dk-tag">Pilihan Kamar</div>
+                <h2 class="dk-heading mb-0">
+                    Temukan kamar yang cocok.
+                </h2>
+            </div>
+
+            <a class="dk-link"
+               href="{{ route('user.rooms.index') }}">
+                Lihat Semua Kamar →
+            </a>
+
+        </div>
+
+        <div class="row g-4">
+
+            @forelse($featured as $room)
+
+            <div class="col-md-6 col-lg-4">
+
+                <article class="dk-room">
+
+                    <div class="dk-photo">
+
+                        @if($room->photo && $disk->exists($room->photo))
+
+                            <img
+                                src="{{ asset('storage/'.$room->photo) }}"
+                                alt="Kamar {{ $room->room_number }}"
+                                loading="lazy"
+                            >
+
+                        @else
+
+                            <div class="d-flex h-100 align-items-center justify-content-center">
+                                <span class="flaticon-house text-primary"
+                                      style="font-size:64px"></span>
+                            </div>
+
+                        @endif
+
+                        <span class="dk-badge">
+                            ● Tersedia
+                        </span>
+
+                    </div>
+
+                    <h3 class="mt-4 mb-2">
+                        Kamar {{ $room->room_number }}
                     </h3>
 
-                    <p class="text-dark mb-0">
-                        Booking yang sudah disetujui oleh admin.
+                    <div class="dk-price">
+                        Rp{{ number_format($room->price,0,',','.') }}
+                        <small>/ bulan</small>
+                    </div>
+
+                    <p class="dk-desc mt-2 mb-2">
+                        {{ $room->capacity }} orang · {{ $room->size }} m²
                     </p>
+
+                    <p class="dk-desc">
+                        {{ \Illuminate\Support\Str::limit($room->facilities,95) }}
+                    </p>
+
+                    <a href="{{ route('user.rooms.show',$room) }}"
+                       class="dk-link">
+                        Detail Kamar →
+                    </a>
+
+                </article>
+
+            </div>
+
+            @empty
+
+            <p>Belum ada kamar yang tersedia.</p>
+
+            @endforelse
+
+        </div>
+
+    </div>
+</section>
+
+<section class="dk-section dk-reveal">
+    <div class="container">
+
+        <div class="row g-5">
+
+            <div class="col-lg-7">
+
+                <div class="dk-tag">Riwayat</div>
+
+                <h2 class="dk-heading">Aktivitas terbaru</h2>
+
+                <div class="d-flex flex-wrap gap-2 mt-4 mb-3">
+
+                    @foreach([
+                        'all'=>'Semua',
+                        'booking'=>'Sewa',
+                        'payment'=>'Pembayaran',
+                        'maintenance'=>'Perbaikan'
+                    ] as $key=>$label)
+
+                        <button
+                            type="button"
+                            data-filter="{{ $key }}"
+                            class="dk-filter {{ $key==='all'?'active':'' }}"
+                            aria-pressed="{{ $key==='all'?'true':'false' }}"
+                        >
+                            {{ $label }}
+                        </button>
+
+                    @endforeach
+
                 </div>
 
-                <div class="box-feature mb-4">
-                    <span class="flaticon-building"></span>
+                @foreach($activities ?? [] as $activity)
 
-                    <h3 class="mb-3">
-                        {{ $verifiedPayments ?? 0 }} Pembayaran Terverifikasi
-                    </h3>
+                    <div class="dk-activity"
+                         data-type="{{ $activity['type'] }}">
 
-                    <p class="text-dark mb-0">
-                        Pembayaran yang sudah dicek dan diterima oleh admin.
-                    </p>
+                        <div class="dk-activity-icon">
+                            <span class="icon-arrow-right"></span>
+                        </div>
+
+                        <div class="flex-grow-1">
+
+                            <strong>
+                                {{ $activity['title'] }}
+                            </strong>
+
+                            <div class="text-muted small mt-1">
+                                {{ $activity['description'] }}
+                            </div>
+
+                        </div>
+
+                        <small>
+                            {{ $activity['date']?->copy()->timezone('Asia/Makassar')->format('d M Y') }}
+                        </small>
+
+                    </div>
+
+                @endforeach
+
+                <p id="dk-empty"
+                   class="text-muted mt-4"
+                   @if(count($activities ?? []) > 0) hidden @endif>
+                    Belum ada aktivitas.
+                </p>
+
+            </div>
+
+            <div class="col-lg-5">
+
+                <div class="dk-tag">Panduan</div>
+
+                <h2 class="dk-heading">
+                    Cara pemesanan
+                </h2>
+
+                <div class="dk-faq">
+
+                    <details open>
+                        <summary>01. Pilih kamar</summary>
+                        <p>
+                            Periksa foto, fasilitas, harga, dan
+                            ketersediaan kamar melalui menu Cari Kamar.
+                        </p>
+                    </details>
+
+                    <details>
+                        <summary>02. Tentukan durasi sewa</summary>
+                        <p>
+                            Tentukan tanggal masuk dan lama sewa
+                            mulai 1 hingga 36 bulan.
+                        </p>
+                    </details>
+
+                    <details>
+                        <summary>03. Lakukan pembayaran</summary>
+                        <p>
+                            Pilih pembayaran penuh bulan pertama
+                            atau uang muka sebesar 50%.
+                        </p>
+                    </details>
+
+                    <details>
+                        <summary>04. Selesaikan pelunasan</summary>
+                        <p>
+                            Pelunasan DP dilakukan maksimal
+                            3 × 24 jam setelah diverifikasi admin.
+                        </p>
+                    </details>
+
+                    <details>
+                        <summary>05. Terima konfirmasi</summary>
+                        <p>
+                            Pantau status pemesanan dan konfirmasi
+                            melalui menu Sewa Saya dan Notifikasi.
+                        </p>
+                    </details>
+
                 </div>
 
-                <div class="box-feature">
-                    <span class="flaticon-house-3"></span>
-
-                    <h3 class="mb-3">
-                        {{ $completedMaintenance ?? 0 }} Perbaikan Selesai
-                    </h3>
-
-                    <p class="text-dark mb-0">
-                        Laporan kerusakan yang sudah selesai ditangani.
-                    </p>
-                </div>
+                <a class="dk-link mt-4"
+                   href="{{ route('user.rules.index') }}">
+                    Baca Aturan Kos →
+                </a>
 
             </div>
 
         </div>
 
     </div>
-</div>
+</section>
 
+<section class="dk-banner dk-reveal">
+
+    <div class="container">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-4">
+
+            <div>
+                <h2>Butuh bantuan?</h2>
+
+                <p class="mb-0 mt-2 text-white">
+                    Laporkan kendala fasilitas atau sampaikan masukanmu.
+                </p>
+            </div>
+
+            <div class="d-flex flex-wrap gap-3">
+
+                <a href="{{ route('user.maintenance.index') }}"
+                   class="btn btn-light py-3 px-4">
+                    Lapor Perbaikan
+                </a>
+
+                <a href="{{ route('user.feedback.index') }}"
+                   class="btn btn-outline-light py-3 px-4">
+                    Beri Feedback
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+</div>
 
 @include('user.partials.kost-location')
+
+<script>
+(function(){
+
+const root = document.querySelector('.dk-homepage-v2');
+
+if(!root) return;
+
+const reduced = window.matchMedia(
+    '(prefers-reduced-motion: reduce)'
+).matches;
+
+const slides = root.querySelectorAll('.dk-slide');
+
+let current = 0;
+let paused = reduced;
+let timer;
+
+function show(index){
+
+    current = (index + slides.length) % slides.length;
+
+    slides.forEach((slide,i)=>{
+
+        slide.classList.toggle('active',i===current);
+
+        slide.setAttribute('aria-hidden',i!==current);
+    });
+
+    root.querySelector('#dk-slide-title').textContent =
+        slides[current].dataset.title;
+}
+
+function restart(){
+
+    clearInterval(timer);
+
+    if(!paused && !document.hidden && slides.length>1){
+        timer = setInterval(()=>show(current+1),5500);
+    }
+}
+
+if(slides.length>1){
+
+    const pause = root.querySelector('#dk-pause');
+
+    function updatePause(){
+        pause.textContent = paused ? '▶' : 'Ⅱ';
+        pause.setAttribute(
+            'aria-label',
+            paused ? 'Putar galeri' : 'Jeda galeri'
+        );
+    }
+
+    root.querySelector('#dk-next').onclick=()=>{
+        show(current+1);
+        restart();
+    };
+
+    root.querySelector('#dk-prev').onclick=()=>{
+        show(current-1);
+        restart();
+    };
+
+    pause.onclick=()=>{
+        paused=!paused;
+        updatePause();
+        restart();
+    };
+
+    let startX=0;
+
+    const gallery=root.querySelector('.dk-gallery');
+
+    gallery.addEventListener('touchstart',e=>{
+        startX=e.changedTouches[0].clientX;
+    },{passive:true});
+
+    gallery.addEventListener('touchend',e=>{
+
+        const delta=startX-e.changedTouches[0].clientX;
+
+        if(Math.abs(delta)>50){
+            show(current+(delta>0?1:-1));
+            restart();
+        }
+
+    },{passive:true});
+
+    document.addEventListener('visibilitychange',restart);
+
+    updatePause();
+    restart();
+}
+
+const filters=root.querySelectorAll('.dk-filter');
+
+const items=root.querySelectorAll('.dk-activity');
+
+filters.forEach(button=>{
+
+    button.addEventListener('click',()=>{
+
+        filters.forEach(b=>{
+            b.classList.remove('active');
+            b.setAttribute('aria-pressed','false');
+        });
+
+        button.classList.add('active');
+        button.setAttribute('aria-pressed','true');
+
+        let count=0;
+
+        items.forEach(item=>{
+
+            const visible=
+                button.dataset.filter==='all' ||
+                button.dataset.filter===item.dataset.type;
+
+            item.hidden=!visible;
+
+            if(visible){
+
+                count++;
+
+                if(!reduced && item.animate){
+                    item.animate([
+                        {opacity:0,transform:'translateX(-10px)'},
+                        {opacity:1,transform:'translateX(0)'}
+                    ],{duration:300});
+                }
+            }
+        });
+
+        root.querySelector('#dk-empty').hidden=count>0;
+    });
+});
+
+root.querySelectorAll('.dk-faq details').forEach(item=>{
+
+    item.addEventListener('toggle',()=>{
+
+        if(item.open){
+
+            root.querySelectorAll('.dk-faq details').forEach(other=>{
+                if(other!==item) other.open=false;
+            });
+        }
+    });
+});
+
+const locationLink=root.querySelector('a[href="#lokasi-kos"]');
+
+locationLink?.addEventListener('click',event=>{
+
+    const target=document.getElementById('lokasi-kos');
+
+    if(target){
+        event.preventDefault();
+        target.scrollIntoView({
+            behavior:reduced?'auto':'smooth'
+        });
+    }
+});
+
+if(!reduced && 'IntersectionObserver' in window){
+
+    const observer=new IntersectionObserver(entries=>{
+
+        entries.forEach(entry=>{
+
+            if(!entry.isIntersecting) return;
+
+            const element=entry.target;
+
+            if(element.animate){
+                element.animate([
+                    {opacity:0,transform:'translateY(30px)'},
+                    {opacity:1,transform:'translateY(0)'}
+                ],{
+                    duration:750,
+                    easing:'ease-out'
+                });
+            }
+
+            element.querySelectorAll('[data-count]').forEach(counter=>{
+
+                const target=Number(counter.dataset.count);
+
+                const start=performance.now();
+
+                function tick(time){
+
+                    const progress=Math.min((time-start)/1000,1);
+
+                    counter.textContent=Math.round(
+                        target*(1-Math.pow(1-progress,3))
+                    );
+
+                    if(progress<1) requestAnimationFrame(tick);
+                }
+
+                requestAnimationFrame(tick);
+            });
+
+            observer.unobserve(element);
+        });
+
+    },{threshold:0.08});
+
+    root.querySelectorAll('.dk-reveal').forEach(
+        element=>observer.observe(element)
+    );
+}
+
+})();
+</script>
 
 @endsection
