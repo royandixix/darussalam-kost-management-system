@@ -452,6 +452,253 @@
         transition:none!important
     }
 }
+
+/* dk-cinematic-v3 */
+
+.dk-homepage-v2 .dk-hero{
+    position:relative;
+    isolation:isolate;
+    min-height:780px;
+    min-height:max(780px,94svh);
+    display:flex;
+    align-items:center;
+    padding:170px 0 155px;
+    background:#003b3b;
+    overflow:hidden;
+}
+
+.dk-homepage-v2 .dk-hero > .container{
+    position:static;
+}
+
+.dk-homepage-v2 .dk-hero .dk-enter{
+    position:relative;
+    z-index:3;
+    width:100%;
+    max-width:780px;
+}
+
+.dk-homepage-v2 .dk-hero .dk-gallery-wrap{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    margin:0;
+    padding:0;
+    z-index:1;
+}
+
+.dk-homepage-v2 .dk-hero .dk-gallery{
+    width:100%;
+    height:100%;
+    margin:0;
+    border-radius:0;
+    animation:none;
+    background:#003b3b;
+}
+
+.dk-homepage-v2 .dk-hero .dk-slide{
+    transition:opacity 1.3s ease;
+}
+
+.dk-homepage-v2 .dk-hero .dk-slide img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:center 52%;
+    transform:scale(1);
+    transition:transform 8s ease;
+}
+
+.dk-homepage-v2 .dk-hero .dk-slide.active img{
+    transform:scale(1.055);
+}
+
+.dk-homepage-v2 .dk-hero .dk-gallery:after{
+    background:linear-gradient(
+        90deg,
+        rgba(0,35,37,.93) 0%,
+        rgba(0,45,46,.80) 32%,
+        rgba(0,40,40,.48) 65%,
+        rgba(0,25,30,.25) 100%
+    ),
+    linear-gradient(
+        0deg,
+        rgba(0,24,29,.55),
+        transparent 42%
+    );
+}
+
+.dk-homepage-v2 .dk-hero .dk-tag{
+    color:#d1f4e8;
+    letter-spacing:3px;
+    font-size:13px;
+}
+
+.dk-homepage-v2 .dk-hero .dk-tag:before{
+    background:#a6e3ce;
+}
+
+.dk-homepage-v2 .dk-hero h1{
+    color:white;
+    font-size:clamp(48px,5.7vw,86px);
+    line-height:1.08;
+    letter-spacing:-2.8px;
+    margin:0 0 26px;
+    text-shadow:0 4px 25px rgba(0,0,0,.18);
+}
+
+.dk-homepage-v2 .dk-hero h1 span{
+    color:#b9ead9;
+}
+
+.dk-homepage-v2 .dk-hero .dk-desc{
+    color:rgba(255,255,255,.9);
+    font-size:17px;
+    max-width:540px;
+    line-height:1.9;
+}
+
+.dk-homepage-v2 .dk-hero .btn-primary{
+    color:#004747;
+    background:#fff;
+    border-color:#fff;
+    font-weight:600;
+}
+
+.dk-homepage-v2 .dk-hero .btn-primary:hover{
+    background:#b9ead9;
+    border-color:#b9ead9;
+}
+
+.dk-homepage-v2 .dk-hero .btn-outline-primary{
+    background:transparent;
+    color:white;
+    border:1px solid rgba(255,255,255,.75);
+}
+
+.dk-homepage-v2 .dk-hero .btn-outline-primary:hover{
+    background:white;
+    color:#005555;
+}
+
+.dk-homepage-v2 .dk-hero .dk-facts{
+    margin-top:45px;
+    padding-top:25px;
+    border-top:1px solid rgba(255,255,255,.35);
+    max-width:540px;
+    gap:38px;
+}
+
+.dk-homepage-v2 .dk-hero .dk-facts strong{
+    color:white;
+    font-size:25px;
+    font-weight:700;
+}
+
+.dk-homepage-v2 .dk-hero .dk-facts small{
+    color:rgba(255,255,255,.8);
+    font-size:13px;
+}
+
+.dk-homepage-v2 .dk-hero .dk-controls{
+    position:absolute;
+    z-index:4;
+    left:auto;
+    right:6%;
+    bottom:42px;
+    gap:20px;
+    padding:12px 18px;
+    background:rgba(0,38,42,.45);
+    backdrop-filter:blur(12px);
+    border:1px solid rgba(255,255,255,.22);
+    border-radius:60px;
+}
+
+.dk-homepage-v2 .dk-controls strong{
+    font-weight:500;
+    font-size:13px;
+    color:white;
+}
+
+.dk-homepage-v2 .dk-controls button{
+    width:38px;
+    height:38px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+}
+
+@media(max-width:991px){
+
+    .dk-homepage-v2 .dk-hero{
+        min-height:740px;
+        padding:150px 0 145px;
+    }
+
+    .dk-homepage-v2 .dk-hero .dk-gallery{
+        height:100%;
+        margin:0;
+    }
+
+    .dk-homepage-v2 .dk-hero .dk-gallery:after{
+        background:linear-gradient(
+            90deg,
+            rgba(0,35,37,.88),
+            rgba(0,35,37,.55)
+        );
+    }
+}
+
+@media(max-width:576px){
+
+    .dk-homepage-v2 .dk-hero{
+        min-height:760px;
+        padding:135px 0 140px;
+    }
+
+    .dk-homepage-v2 .dk-hero h1{
+        font-size:43px;
+        letter-spacing:-1.6px;
+    }
+
+    .dk-homepage-v2 .dk-hero .dk-desc{
+        font-size:15px;
+        line-height:1.75;
+    }
+
+    .dk-homepage-v2 .dk-hero .dk-tag{
+        font-size:11px;
+        letter-spacing:1.8px;
+    }
+
+    .dk-homepage-v2 .dk-hero .dk-facts{
+        gap:20px;
+        margin-top:30px;
+    }
+
+    .dk-homepage-v2 .dk-hero .dk-facts strong{
+        font-size:19px;
+    }
+
+    .dk-homepage-v2 .dk-hero .dk-facts small{
+        font-size:11px;
+    }
+
+    .dk-homepage-v2 .dk-hero .dk-controls{
+        right:50%;
+        transform:translateX(50%);
+        bottom:32px;
+        width:max-content;
+        max-width:95%;
+        gap:12px;
+    }
+
+    .dk-homepage-v2 .dk-hero .dk-slide img{
+        object-position:center;
+    }
+}
+
 </style>
 
 <div class="dk-homepage-v2">
@@ -468,7 +715,7 @@
                 </div>
 
                 <h1>
-                    Nyaman tinggal
+                    Selamat datang
                     <br>
                     di <span><?php echo e($profile->name); ?>.</span>
                 </h1>
@@ -520,7 +767,7 @@
 
             </div>
 
-            <div class="col-lg-5 offset-lg-1">
+            <div class="dk-gallery-wrap">
 
                 <div class="dk-gallery">
 
@@ -887,6 +1134,8 @@
 
 </div>
 
+<?php echo $__env->make('user.partials.kost-gallery', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
+
 <?php echo $__env->make('user.partials.kost-location', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
 
 <script>
@@ -926,7 +1175,7 @@ function restart(){
     clearInterval(timer);
 
     if(!paused && !document.hidden && slides.length>1){
-        timer = setInterval(()=>show(current+1),5500);
+        timer = setInterval(()=>show(current+1),7500);
     }
 }
 
@@ -1105,6 +1354,9 @@ if(!reduced && 'IntersectionObserver' in window){
 
 })();
 </script>
+
+
+<?php echo $__env->make('user.partials.homepage-motion', array_diff_key(get_defined_vars(), ['__data' => 1, '__path' => 1]))->render(); ?>
 
 <?php $__env->stopSection(); ?>
 
